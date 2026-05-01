@@ -1,0 +1,53 @@
+import typer
+from rich.console import Console
+
+app = typer.Typer(help="Straw-Hats: Your terminal-native multi-agent dev team.")
+console = Console()
+
+BANNER = """
+[bold yellow]
+     ☠️ STRAW-HATS ☠️
+   The Ship is Setting Sail!
+[/bold yellow]
+"""
+
+
+@app.callback(invoke_without_command=True)
+def main(ctx: typer.Context) -> None:
+    if ctx.invoked_subcommand is None:
+        console.print(BANNER)
+        console.print(ctx.get_help())
+
+
+@app.command()
+def init() -> None:
+    """Initialize a new Straw-Hats crew."""
+    console.print("[green]Initializing crew...[/green] Not yet implemented.")
+
+
+@app.command()
+def start() -> None:
+    """Start the Straw-Hats gateway daemon."""
+    console.print("[green]Starting gateway...[/green] Not yet implemented.")
+
+
+@app.command()
+def stop() -> None:
+    """Stop the Straw-Hats gateway daemon."""
+    console.print("[red]Stopping gateway...[/red] Not yet implemented.")
+
+
+@app.command()
+def status() -> None:
+    """Check the status of the Straw-Hats gateway."""
+    console.print("Gateway not running (Not yet implemented).")
+
+
+@app.command()
+def version() -> None:
+    """Print the version."""
+    console.print("Straw-Hats Version 0.1.0")
+
+
+if __name__ == "__main__":
+    app()
