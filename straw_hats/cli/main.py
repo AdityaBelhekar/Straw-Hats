@@ -1,3 +1,4 @@
+import asyncio
 import typer
 from rich.console import Console
 
@@ -47,6 +48,22 @@ def status() -> None:
 def version() -> None:
     """Print the version."""
     console.print("Straw-Hats Version 0.1.0")
+
+
+@app.command()
+def chat(message: str = typer.Argument(..., help="Message to send to the Captain")) -> None:
+    """Send a single message to the Captain and get a response."""
+    from straw_hats.core.gateway import Gateway
+
+    async def _run() -> None:
+        gw = Gateway()
+        await gw.start()
+        try:
+            response = await gw.handle_message(message)
+            console.print(f"\n[bold green]🎖 Captain:[/bold green] {response}\n")
+        finally:
+            await gw.stop()
+    asyncio.run(_run())
 
 
 if __name__ == "__main__":
