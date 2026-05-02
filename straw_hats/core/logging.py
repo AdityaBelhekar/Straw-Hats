@@ -26,6 +26,11 @@ def configure_logging(dev_mode: bool = False) -> None:
     logger.add(sys.stderr, format=log_format, level=level)
 
 
+def setup_logging(debug: bool = False) -> None:
+    """Alias for configure_logging — used by Gateway."""
+    configure_logging(dev_mode=debug)
+
+
 def get_logger(name: str) -> "loguru.Logger":
     """Get a logger bound to a specific module name."""
     return logger.bind(name=name)

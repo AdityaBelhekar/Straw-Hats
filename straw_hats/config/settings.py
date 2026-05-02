@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,6 +9,8 @@ class ProviderConfig(BaseModel):
     name: str
     enabled: bool = True
     models: list[str] = []
+    api_key: str | None = None
+    endpoint: str | None = None
 
 
 class CrewRoleConfig(BaseModel):
@@ -19,6 +21,7 @@ class CrewRoleConfig(BaseModel):
 class CrewConfig(BaseModel):
     mode: Literal["captain_decides", "preset", "custom", "solo"] = "captain_decides"
     roles: dict[str, str] = {}  # role_name -> model_name
+    captain_model: str = "gpt-4o-mini"  # default model for the Captain
 
 
 class ChannelConfig(BaseModel):
@@ -65,6 +68,7 @@ class StrawHatsSettings(BaseSettings):
         env_ignore_empty=True,
     )
 
+    name: str = "The Ship"
     debug: bool = False
     base_dir: Path = Path.home() / ".straw_hats"
 
@@ -73,6 +77,15 @@ class StrawHatsSettings(BaseSettings):
     security: SecurityConfig = SecurityConfig()
     channels: list[ChannelConfig] = []
     providers: list[ProviderConfig] = []
+
+    @property
+    def ship_dir(self) -> Path:
+        """Alias for base_dir — used by gateway and session store."""
+        return self.base_dir
+
+
+# Alias for backward compatibility with Phase 1 code
+ShipSettings = StrawHatsSettings
 
 
 def get_config_path() -> Path:
