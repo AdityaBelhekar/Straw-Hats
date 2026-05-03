@@ -1,6 +1,7 @@
 """The Captain — orchestrator of The Ship's crew."""
 from __future__ import annotations
 from straw_hats.core.agent import BaseAgent, AgentConfig, AgentContext, AgentResponse, AgentRole
+from straw_hats.core.agent_factory import register_agent_class
 from straw_hats.providers.base import BaseProvider
 
 
@@ -37,3 +38,7 @@ class CaptainAgent(BaseAgent):
             "If you are working alone (solo mode), you handle everything yourself.\n"
             "Respond helpfully, write clean code, and stay in character."
         )
+
+
+# Register with factory
+register_agent_class(AgentRole.CAPTAIN, CaptainAgent)
