@@ -1,8 +1,10 @@
 import asyncio
 import typer
 from rich.console import Console
+from straw_hats.cli.crew_commands import app as crew_app
 
 app = typer.Typer(help="Straw-Hats: Your terminal-native multi-agent dev team.")
+app.add_typer(crew_app, name="crew")
 console = Console()
 
 BANNER = """
