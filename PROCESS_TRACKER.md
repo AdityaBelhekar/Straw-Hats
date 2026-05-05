@@ -29,7 +29,7 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 2.5: Final Agents + Crew Roster CLI — Lookout, Liaison, `agents/__init__.py`, `crew_commands.py` with Rich table.
 - [/] **Phase 3: The Hull (Memory System)**
   - [x] Phase 3.1: Agent Personal Memory — `memory/agent_memory.py` with `AgentMemory`, `MemoryResult`, security scanning, char limits.
-  - [ ] Phase 3.2: Team Working Memory
+  - [x] Phase 3.2: Team Working Memory — `memory/team_memory.py` with 5000 char limit, Captain-only delete.
   - [ ] Phase 3.3: Session FTS5 Search CLI
   - [ ] Phase 3.4: Memory CLI Commands
 
