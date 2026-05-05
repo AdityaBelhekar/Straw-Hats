@@ -30,7 +30,7 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
 - [/] **Phase 3: The Hull (Memory System)**
   - [x] Phase 3.1: Agent Personal Memory — `memory/agent_memory.py` with `AgentMemory`, `MemoryResult`, security scanning, char limits.
   - [x] Phase 3.2: Team Working Memory — `memory/team_memory.py` with 5000 char limit, Captain-only delete.
-  - [ ] Phase 3.3: Session FTS5 Search CLI
+  - [x] Phase 3.3: Session FTS5 Search CLI — `cli/memory_commands.py` with `ship memory search <query>` command.
   - [ ] Phase 3.4: Memory CLI Commands
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
