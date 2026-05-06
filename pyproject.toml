@@ -20,6 +20,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+search = [
+    "tavily-python>=0.3",
+    "duckduckgo-search>=6.0",
+]
 dev = [
     "ruff",
     "black",
