@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 4 - The Cannons (Tool System) ✅
-**Overall Progress:** Phase 4 Complete
+**Current Phase:** Phase 5 - The Charts (Skills System) ✅
+**Overall Progress:** Phase 5 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -38,7 +38,12 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 4.3: Filesystem Tools — `tools/filesystem.py` with `FileReadTool` (500KB limit), `FileWriteTool` (path-escape protection, checkpoint callback), `FileEditTool` (find-and-replace), `FileListTool` (tree format). All respect `.shipignore`. (12 tests)
   - [x] Phase 4.4: Checkpoint & Rollback — `core/checkpoint.py` with `CheckpointManager` (create, rollback, list, 20-checkpoint limit, SHA256 hashing). (5 tests)
   - [x] Phase 4.5: Web Search Tool — `tools/web_search.py` with `WebSearchTool` (Tavily primary, DuckDuckGo fallback). Optional `[search]` dependency group in `pyproject.toml`. (4 tests)
+- [x] **Phase 5: The Charts (Skills System)**
+  - [x] Phase 5.1: Skills Loader & Registry — `skills/loader.py` with `SkillFrontmatter`, `Skill` models, `parse_skill_file` (regex frontmatter extraction, graceful no-frontmatter fallback), `discover_skills` (workspace > user > builtin priority). `skills/registry.py` with `SkillRegistry` (load_all, get_for_agent, search, get, list_all, register).
+  - [x] Phase 5.2: Built-in Skills — 10 SKILL.md files in `skills/builtin/`: `fastapi`, `react`, `docker`, `postgresql`, `pytest-patterns`, `github-actions`, `security-review`, `api-design`, `git` (universal), `nextjs`. All have real, practical content with code examples.
+  - [x] Phase 5.3: WriteSkillTool — `tools/write_skill.py` with `WriteSkillTool` (slug validation, writes to `~/.ship/skills/<role>/<name>.md`, `source: auto_created`, Captain approval metadata flag).
+  - [x] Phase 5.4: Skills CLI — `cli/skills_commands.py` with `ship skills list` (--role filter), `ship skills search <query>`, `ship skills show <name>`. Registered in `cli/main.py`.
 
-**Total Phase 4 Tests:** 33 (all passing)
+**Total Phase 5 Tests:** 20 (all passing)
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
