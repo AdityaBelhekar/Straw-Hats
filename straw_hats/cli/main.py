@@ -72,5 +72,28 @@ def chat(message: str = typer.Argument(..., help="Message to send to the Captain
     asyncio.run(_run())
 
 
+@app.command()
+def run() -> None:
+    """Start the interactive CLI channel — the Ship's War Room (text mode)."""
+    from straw_hats.core.gateway import Gateway
+    from straw_hats.channels.cli import CLIChannel
+
+    async def _run() -> None:
+        gw = Gateway()
+        await gw.start()
+
+        channel = CLIChannel()
+        gw.register_channel(channel)
+        channel.set_handler(gw.handle_incoming)
+
+        try:
+            await channel.start()   # blocking prompt loop
+        finally:
+            await gw.stop()
+
+    console.print(BANNER)
+    asyncio.run(_run())
+
+
 if __name__ == "__main__":
     app()
