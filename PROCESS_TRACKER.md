@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 5 - The Charts (Skills System) ✅
-**Overall Progress:** Phase 5 Complete
+**Current Phase:** Phase 6 - The Radio (Channel System) ✅
+**Overall Progress:** Phase 6 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -45,5 +45,12 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 5.4: Skills CLI — `cli/skills_commands.py` with `ship skills list` (--role filter), `ship skills search <query>`, `ship skills show <name>`. Registered in `cli/main.py`.
 
 **Total Phase 5 Tests:** 20 (all passing)
+- [x] **Phase 6: The Radio (Channel System)**
+  - [x] Phase 6.1: Base Channel Abstraction — `channels/base.py` with `Attachment`, `IncomingMessage`, `OutgoingMessage` Pydantic models and `BaseChannel` ABC (`start`, `stop`, `send`, `set_handler`).
+  - [x] Phase 6.2: CLI Channel — `channels/cli.py` with `CLIChannel` (async Rich prompt loop via `asyncio.to_thread`, `/help` + `/quit` slash commands, graceful `KeyboardInterrupt` handling).
+  - [x] Phase 6.3: Telegram Channel — `channels/telegram.py` with `TelegramChannel` (DM + group @mention support, 4000-char chunking, graceful degradation if `python-telegram-bot` not installed). `pyproject.toml` updated with `[telegram]` optional dep group.
+  - [x] Phase 6.4: Message Router + Gateway Integration — `core/router.py` with `MessageRouter` (@mention → channel-map → Captain priority). `core/gateway.py` updated with `handle_incoming`, `register_channel`. `cli/main.py` gains `ship run` interactive loop command.
+
+**Total Phase 6 Tests:** 23 (all passing)
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
