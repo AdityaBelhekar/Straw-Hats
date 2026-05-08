@@ -24,6 +24,9 @@ search = [
     "tavily-python>=0.3",
     "duckduckgo-search>=6.0",
 ]
+telegram = [
+    "python-telegram-bot>=21.0",
+]
 dev = [
     "ruff",
     "black",
