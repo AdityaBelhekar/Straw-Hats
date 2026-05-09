@@ -5,6 +5,7 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import Header, Footer, Static, Input, RichLog
 from textual.binding import Binding
 from straw_hats import __version__
+from straw_hats.tui.panels.crew_status import CrewStatusPanel
 
 class WarRoom(App):
     """The Ship's War Room — your crew operations dashboard."""
@@ -17,6 +18,7 @@ class WarRoom(App):
     #bounty-panel { row-span: 1; column-span: 1; border: solid green; }
     #crows-nest { row-span: 1; column-span: 3; border: solid green; }
     .panel-title { text-style: bold; color: $accent; }
+    CrewMemberStatus { height: 2; margin-bottom: 1; }
     """
 
     BINDINGS = [
@@ -31,7 +33,7 @@ class WarRoom(App):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield Static("👥 CREW STATUS\n\n🎖 Captain  ● idle", id="crew-panel")
+        yield CrewStatusPanel(id="crew-panel")
         yield Vertical(
             RichLog(id="chat-log", wrap=True, highlight=True, markup=True),
             Input(placeholder="Type your mission...", id="chat-input"),
