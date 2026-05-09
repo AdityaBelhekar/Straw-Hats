@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 6 - The Radio (Channel System) ✅
-**Overall Progress:** Phase 6 Complete
+**Current Phase:** Phase 7 - The War Room (TUI) ✅
+**Overall Progress:** Phase 7 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -52,5 +52,12 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 6.4: Message Router + Gateway Integration — `core/router.py` with `MessageRouter` (@mention → channel-map → Captain priority). `core/gateway.py` updated with `handle_incoming`, `register_channel`. `cli/main.py` gains `ship run` interactive loop command.
 
 **Total Phase 6 Tests:** 23 (all passing)
+
+- [x] **Phase 7: The War Room (TUI)**
+  - [x] Phase 7.1: TUI Foundation — `pyproject.toml` updated with `textual`, `tui/war_room.py` created with `WarRoom` App. `cli/main.py` updated to launch TUI on `ship` with no args.
+  - [x] Phase 7.2: Crew Status Panel — `tui/panels/crew_status.py` with reactive `CrewMemberStatus` and `CrewStatusPanel`.
+  - [x] Phase 7.3: Captain Channel Panel — `tui/panels/captain_channel.py` with chat input and log.
+  - [x] Phase 7.4: Crow's Nest Feed Panel — `tui/panels/crows_nest.py` with timestamped event logging.
+  - [x] Phase 7.5: Themes — `tui/themes.py` added and `theme` command added to `cli/main.py`.
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
