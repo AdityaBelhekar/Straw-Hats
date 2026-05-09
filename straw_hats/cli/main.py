@@ -22,8 +22,8 @@ BANNER = """
 @app.callback(invoke_without_command=True)
 def main(ctx: typer.Context) -> None:
     if ctx.invoked_subcommand is None:
-        console.print(BANNER)
-        console.print(ctx.get_help())
+        from straw_hats.tui.war_room import WarRoom
+        WarRoom().run()
 
 
 @app.command()

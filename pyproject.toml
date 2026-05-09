@@ -17,6 +17,7 @@ dependencies = [
     "anyio>=4.0",
     "litellm>=1.40",
     "aiosqlite>=0.20",
+    "textual>=0.60.0",
 ]
 
 [project.optional-dependencies]
