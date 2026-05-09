@@ -57,6 +57,18 @@ def version() -> None:
 
 
 @app.command()
+def theme(name: str = typer.Argument(..., help="Theme name (dark, hacker, nautical)")) -> None:
+    """Set the War Room theme."""
+    from straw_hats.tui.themes import THEMES
+    if name not in THEMES:
+        console.print(f"[red]Error:[/red] Theme '{name}' not found. Available: {', '.join(THEMES.keys())}")
+        raise typer.Exit(1)
+    
+    # In the future this should save to a config file
+    console.print(f"[green]Theme set to '{name}'.[/green] (Persistence not yet implemented)")
+
+
+@app.command()
 def chat(message: str = typer.Argument(..., help="Message to send to the Captain")) -> None:
     """Send a single message to the Captain and get a response."""
     from straw_hats.core.gateway import Gateway
