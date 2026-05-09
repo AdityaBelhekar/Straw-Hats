@@ -6,6 +6,7 @@ from textual.widgets import Header, Footer, Static, Input, RichLog
 from textual.binding import Binding
 from straw_hats import __version__
 from straw_hats.tui.panels.crew_status import CrewStatusPanel
+from straw_hats.tui.panels.captain_channel import CaptainChannelPanel
 
 class WarRoom(App):
     """The Ship's War Room — your crew operations dashboard."""
@@ -34,11 +35,7 @@ class WarRoom(App):
     def compose(self) -> ComposeResult:
         yield Header()
         yield CrewStatusPanel(id="crew-panel")
-        yield Vertical(
-            RichLog(id="chat-log", wrap=True, highlight=True, markup=True),
-            Input(placeholder="Type your mission...", id="chat-input"),
-            id="captain-panel",
-        )
+        yield CaptainChannelPanel(id="captain-panel")
         yield Static("📋 BOUNTY BOARD\n\n[dim]No active bounties[/dim]", id="bounty-panel")
         yield RichLog(id="crows-nest", wrap=True, highlight=True, markup=True)
         yield Footer()
@@ -47,17 +44,6 @@ class WarRoom(App):
         nest = self.query_one("#crows-nest", RichLog)
         nest.write("🔭 CROW'S NEST — LIVE FEED")
         nest.write("Waiting for crew activity...")
-
-    async def on_input_submitted(self, event: Input.Submitted) -> None:
-        """Handle user input in Captain Channel."""
-        msg = event.value.strip()
-        if not msg:
-            return
-        event.input.clear()
-        chat = self.query_one("#chat-log", RichLog)
-        chat.write(f"[bold cyan]> {msg}[/bold cyan]")
-        # TODO: Wire to Gateway.handle_message() in later integration
-        chat.write("[bold green]🎖 Captain:[/bold green] Message received. Processing...")
 
     def action_help(self) -> None:
         self.notify("Shortcuts: q=quit, l=log, b=bounties, c=crow's nest, p=parley, s=status")
