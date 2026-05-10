@@ -4,11 +4,17 @@ from rich.console import Console
 from straw_hats.cli.crew_commands import app as crew_app
 from straw_hats.cli.memory_commands import app as memory_app
 from straw_hats.cli.skills_commands import app as skills_app
+from straw_hats.cli.bounty_commands import app as bounty_app
+from straw_hats.cli.bounty_commands import list_bounties
 
 app = typer.Typer(help="Straw-Hats: Your terminal-native multi-agent dev team.")
 app.add_typer(crew_app, name="crew")
 app.add_typer(memory_app, name="memory")
 app.add_typer(skills_app, name="skills")
+app.add_typer(bounty_app, name="bounty")
+
+# Add a top-level bounties command for convenience
+app.command(name="bounties")(list_bounties)
 console = Console()
 
 BANNER = """

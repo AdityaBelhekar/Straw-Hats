@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 8 - Fog of War (Context Scoping) ⏳
-**Overall Progress:** Phase 8.1 Complete
+**Current Phase:** Phase 9 - The Bounty Board ✅
+**Overall Progress:** Phase 9 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -62,5 +62,10 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
 
 - [x] **Phase 8: Fog of War (Context Scoping)**
   - [x] Phase 8.1: Context Scope Engine — `features/fog_of_war.py` with `FogOfWarEngine` (`get_context_for_agent` limits enforcing 50 files / 100KB, default agent context scopes mapped, comprehensive tests passing).
+
+- [x] **Phase 9: The Bounty Board**
+  - [x] Phase 9.1: Bounty Data Layer — `features/bounty_board.py` using `aiosqlite` for persistent storage of bounties.
+  - [x] Phase 9.2: Captain Mission Decomposition — `decompose_mission` added to `CaptainAgent` utilizing OpenAI tool calling to output structured `Bounty` objects.
+  - [x] Phase 9.3: Bounty Board TUI Panel + CLI — `straw_hats/tui/panels/bounty_board.py` built using Textual `DataTable` and CLI commands added via `straw_hats/cli/bounty_commands.py`.
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*

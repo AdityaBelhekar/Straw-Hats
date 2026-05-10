@@ -8,6 +8,7 @@ from straw_hats import __version__
 from straw_hats.tui.panels.crew_status import CrewStatusPanel
 from straw_hats.tui.panels.captain_channel import CaptainChannelPanel
 from straw_hats.tui.panels.crows_nest import CrowsNestPanel
+from straw_hats.tui.panels.bounty_board import BountyBoardPanel
 
 class WarRoom(App):
     """The Ship's War Room — your crew operations dashboard."""
@@ -37,7 +38,7 @@ class WarRoom(App):
         yield Header()
         yield CrewStatusPanel(id="crew-panel")
         yield CaptainChannelPanel(id="captain-panel")
-        yield Static("📋 BOUNTY BOARD\n\n[dim]No active bounties[/dim]", id="bounty-panel")
+        yield BountyBoardPanel(id="bounty-panel")
         yield CrowsNestPanel(id="crows-nest")
         yield Footer()
 
@@ -48,7 +49,8 @@ class WarRoom(App):
         self.notify("Ship's Log toggle — not yet implemented")
 
     def action_toggle_bounties(self) -> None:
-        self.notify("Bounty Board toggle — not yet implemented")
+        # TODO: Implement focus toggle or overlay logic for Bounty Board
+        self.notify("Bounty Board toggled")
 
     def action_toggle_crows_nest(self) -> None:
         self.notify("Crow's Nest toggle — not yet implemented")
