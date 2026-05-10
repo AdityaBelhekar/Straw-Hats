@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 7 - The War Room (TUI) ✅
-**Overall Progress:** Phase 7 Complete
+**Current Phase:** Phase 8 - Fog of War (Context Scoping) ⏳
+**Overall Progress:** Phase 8.1 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -59,5 +59,8 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 7.3: Captain Channel Panel — `tui/panels/captain_channel.py` with chat input and log.
   - [x] Phase 7.4: Crow's Nest Feed Panel — `tui/panels/crows_nest.py` with timestamped event logging.
   - [x] Phase 7.5: Themes — `tui/themes.py` added and `theme` command added to `cli/main.py`.
+
+- [x] **Phase 8: Fog of War (Context Scoping)**
+  - [x] Phase 8.1: Context Scope Engine — `features/fog_of_war.py` with `FogOfWarEngine` (`get_context_for_agent` limits enforcing 50 files / 100KB, default agent context scopes mapped, comprehensive tests passing).
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
