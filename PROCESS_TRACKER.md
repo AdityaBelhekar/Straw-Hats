@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 9 - The Bounty Board ✅
-**Overall Progress:** Phase 9 Complete
+**Current Phase:** Phase 10 - Mutiny Engine ✅
+**Overall Progress:** Phase 10 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -67,5 +67,9 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 9.1: Bounty Data Layer — `features/bounty_board.py` using `aiosqlite` for persistent storage of bounties.
   - [x] Phase 9.2: Captain Mission Decomposition — `decompose_mission` added to `CaptainAgent` utilizing OpenAI tool calling to output structured `Bounty` objects.
   - [x] Phase 9.3: Bounty Board TUI Panel + CLI — `straw_hats/tui/panels/bounty_board.py` built using Textual `DataTable` and CLI commands added via `straw_hats/cli/bounty_commands.py`.
+
+- [x] **Phase 10: Mutiny Engine**
+  - [x] Phase 10.1: Mutiny Detection & Data Layer — `features/mutiny.py` with `MutinyFlag`, `MutinyVote`, `ArbitrationResult` models and `MutinyEngine` class.
+  - [x] Phase 10.2: Mutiny Resolution — Vote mechanism with tally, Captain arbitration logic, and `render_decision_card`.
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
