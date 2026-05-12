@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 10 - Mutiny Engine ✅
-**Overall Progress:** Phase 10 Complete
+**Current Phase:** Phase 12 - Shore Leave ✅
+**Overall Progress:** Phase 12 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -71,5 +71,13 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
 - [x] **Phase 10: Mutiny Engine**
   - [x] Phase 10.1: Mutiny Detection & Data Layer — `features/mutiny.py` with `MutinyFlag`, `MutinyVote`, `ArbitrationResult` models and `MutinyEngine` class.
   - [x] Phase 10.2: Mutiny Resolution — Vote mechanism with tally, Captain arbitration logic, and `render_decision_card`.
+
+- [x] **Phase 11: Ship's Log & Constitution**
+  - [x] Phase 11.1: Ship's Log — `features/ships_log.py` with `ShipsLog` and `LogEntry` persisting to markdown.
+  - [x] Phase 11.2: Team Constitution — `memory/constitution.py` with clauses and amendments saving to `CONSTITUTION.md`.
+  - [x] CLI commands added (`ship log`, `ship constitution`).
+
+- [x] **Phase 12: Shore Leave Engine**
+  - [x] Phase 12.1: Shore Leave Engine — `features/shore_leave.py` with `ShoreLeaveEngine` to auto-assign background improvement tasks. Unit tests added.
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
