@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 import fnmatch
 from straw_hats.tools.base import BaseTool, ToolResult
+from straw_hats.core.agent import AgentRole
+from straw_hats.features.manifest import CargoManifest, ManifestEntry
 from straw_hats.core.logging import get_logger
 
 log = get_logger("straw_hats.tools.filesystem")
@@ -46,11 +48,15 @@ class FileWriteTool(BaseTool):
     description = "Write content to a file. Creates parent dirs if needed."
     parameters = {"type": "object", "properties": {
         "path": {"type": "string"}, "content": {"type": "string"},
-    }, "required": ["path", "content"]}
+        "summary": {"type": "string", "description": "1-line summary of what you did"},
+        "reasoning": {"type": "string", "description": "Why you did it"},
+    }, "required": ["path", "content", "summary", "reasoning"]}
 
-    def __init__(self, project_root: Path, checkpoint_fn=None) -> None:
+    def __init__(self, project_root: Path, checkpoint_fn=None, manifest: CargoManifest | None = None, agent_role: AgentRole | None = None) -> None:
         self.root = project_root
         self.checkpoint_fn = checkpoint_fn  # Callable to create checkpoint before write
+        self.manifest = manifest
+        self.agent_role = agent_role
 
     async def execute(self, **kwargs) -> ToolResult:
         path = self.root / kwargs["path"]
@@ -59,7 +65,18 @@ class FileWriteTool(BaseTool):
         if self.checkpoint_fn:
             self.checkpoint_fn(f"Before writing {kwargs['path']}")
         path.parent.mkdir(parents=True, exist_ok=True)
+        is_new = not path.exists()
         path.write_text(kwargs["content"], encoding="utf-8")
+        
+        if self.manifest and self.agent_role:
+            self.manifest.record(ManifestEntry(
+                file_path=kwargs["path"],
+                agent=self.agent_role,
+                action="created" if is_new else "modified",
+                summary=kwargs["summary"],
+                reasoning=kwargs["reasoning"]
+            ))
+            
         return ToolResult(success=True, output=f"Written: {kwargs['path']}")
 
 
@@ -68,11 +85,15 @@ class FileEditTool(BaseTool):
     description = "Find and replace text in a file."
     parameters = {"type": "object", "properties": {
         "path": {"type": "string"}, "old_text": {"type": "string"}, "new_text": {"type": "string"},
-    }, "required": ["path", "old_text", "new_text"]}
+        "summary": {"type": "string", "description": "1-line summary of what you did"},
+        "reasoning": {"type": "string", "description": "Why you did it"},
+    }, "required": ["path", "old_text", "new_text", "summary", "reasoning"]}
 
-    def __init__(self, project_root: Path, checkpoint_fn=None) -> None:
+    def __init__(self, project_root: Path, checkpoint_fn=None, manifest: CargoManifest | None = None, agent_role: AgentRole | None = None) -> None:
         self.root = project_root
         self.checkpoint_fn = checkpoint_fn
+        self.manifest = manifest
+        self.agent_role = agent_role
 
     async def execute(self, **kwargs) -> ToolResult:
         path = self.root / kwargs["path"]
@@ -85,6 +106,16 @@ class FileEditTool(BaseTool):
             self.checkpoint_fn(f"Before editing {kwargs['path']}")
         new_content = content.replace(kwargs["old_text"], kwargs["new_text"], 1)
         path.write_text(new_content, encoding="utf-8")
+        
+        if self.manifest and self.agent_role:
+            self.manifest.record(ManifestEntry(
+                file_path=kwargs["path"],
+                agent=self.agent_role,
+                action="modified",
+                summary=kwargs["summary"],
+                reasoning=kwargs["reasoning"]
+            ))
+            
         return ToolResult(success=True, output=f"Edited: {kwargs['path']}")
 
 

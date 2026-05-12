@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 13 - SOS & Parley ✅
-**Overall Progress:** Phase 13 Complete
+**Current Phase:** Phase 14 - Cargo Manifest ✅
+**Overall Progress:** Phase 14 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -83,5 +83,8 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
 - [x] **Phase 13: SOS & Parley**
   - [x] Phase 13.1: SOS Mode — `features/sos.py` with `SOSDetector` tracking logic loops and repeated errors to halt and alert.
   - [x] Phase 13.2: Parley — `features/parley.py` with `ParleyManager` managing 1:1 agent interactions bypassing the orchestration layer. Unit tests for both added.
+
+- [x] **Phase 14: Cargo Manifest**
+  - [x] Phase 14.1: Cargo Manifest — `features/manifest.py` logging file changes via tools into `MANIFEST.md` using `FileWriteTool` and `FileEditTool`. Unit tests added.
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
