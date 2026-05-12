@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 12 - Shore Leave ✅
-**Overall Progress:** Phase 12 Complete
+**Current Phase:** Phase 13 - SOS & Parley ✅
+**Overall Progress:** Phase 13 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -79,5 +79,9 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
 
 - [x] **Phase 12: Shore Leave Engine**
   - [x] Phase 12.1: Shore Leave Engine — `features/shore_leave.py` with `ShoreLeaveEngine` to auto-assign background improvement tasks. Unit tests added.
+
+- [x] **Phase 13: SOS & Parley**
+  - [x] Phase 13.1: SOS Mode — `features/sos.py` with `SOSDetector` tracking logic loops and repeated errors to halt and alert.
+  - [x] Phase 13.2: Parley — `features/parley.py` with `ParleyManager` managing 1:1 agent interactions bypassing the orchestration layer. Unit tests for both added.
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
