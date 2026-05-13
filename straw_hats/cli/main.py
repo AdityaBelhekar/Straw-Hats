@@ -7,6 +7,7 @@ from straw_hats.cli.skills_commands import app as skills_app
 from straw_hats.cli.bounty_commands import app as bounty_app
 from straw_hats.cli.log_commands import app as log_app
 from straw_hats.cli.constitution_commands import app as constitution_app
+from straw_hats.cli.model_commands import app as model_app
 from straw_hats.cli.bounty_commands import list_bounties
 
 app = typer.Typer(help="Straw-Hats: Your terminal-native multi-agent dev team.")
@@ -16,6 +17,7 @@ app.add_typer(skills_app, name="skills")
 app.add_typer(bounty_app, name="bounty")
 app.add_typer(log_app, name="log")
 app.add_typer(constitution_app, name="constitution")
+app.add_typer(model_app, name="models")
 
 # Add a top-level bounties command for convenience
 app.command(name="bounties")(list_bounties)
