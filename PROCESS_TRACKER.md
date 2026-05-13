@@ -4,8 +4,8 @@
 Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `SHIP_PHASES.md` phases. 
 
 ## Current Status
-**Current Phase:** Phase 14 - Cargo Manifest ✅
-**Overall Progress:** Phase 14 Complete
+**Current Phase:** Phase 16 - Model Profiler ✅
+**Overall Progress:** Phase 16 Complete
 
 ### Phases Check-Ins:
 - [x] **Phase 0: The Keel**
@@ -86,5 +86,11 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
 
 - [x] **Phase 14: Cargo Manifest**
   - [x] Phase 14.1: Cargo Manifest — `features/manifest.py` logging file changes via tools into `MANIFEST.md` using `FileWriteTool` and `FileEditTool`. Unit tests added.
+
+- [x] **Phase 15: Dead Reckoning**
+  - [x] Phase 15.1: Degradation Engine — `features/dead_reckoning.py` with `DeadReckoningEngine` handling 5 levels of graceful degradation. Unit tests added.
+
+- [x] **Phase 16: Model Profiler**
+  - [x] Phase 16.1: Profiling Benchmark — `features/profiler.py` with `ModelProfiler` running 5 micro-tasks to map capability profiles, with caching. Unit tests added. `cli/model_commands.py` created for `ship models profile`.
 
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
