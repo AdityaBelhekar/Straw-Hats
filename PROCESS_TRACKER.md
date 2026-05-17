@@ -100,4 +100,8 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 18.1: Discord Channel — `channels/discord.py` created utilizing `discord.py` for mentions and DMs.
   - [x] Phase 18.2: Slack Channel — `channels/slack.py` utilizing `slack_bolt` with socket mode implementation.
 
+- [x] **Phase 19: More Tools**
+  - [x] Phase 19.1: Browser Tools — `tools/browser.py` with `BrowserNavigateTool` and `BrowserScreenshotTool` implemented using Playwright.
+  - [x] Phase 19.2: Code Execution Tool — `tools/code_exec.py` implemented with async subprocess and 30s timeout.
+
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
