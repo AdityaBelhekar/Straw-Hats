@@ -111,4 +111,8 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
 - [x] **Phase 21: Legendary Crew**
   - [x] Phase 21.1: Preset System — `config/presets.py` containing 7 pre-built crew configurations.
 
+- [x] **Phase 22: Fleet Mode**
+  - [x] Phase 22.1: Fleet Management — `features/fleet.py` to persist multi-tenant isolated ship deployments and track states.
+  - [x] Phase 22.2: Fleet CLI — `cli/fleet_commands.py` providing commands to list, create, and switch tracking instances.
+
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
