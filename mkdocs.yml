@@ -1,0 +1,38 @@
+site_name: The Ship
+site_description: A terminal-native, multi-agent AI development team
+theme:
+  name: material
+  palette:
+    scheme: slate
+    primary: green
+    accent: amber
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - content.code.copy
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Installation: getting-started/install.md
+    - Quick Start: getting-started/quickstart.md
+    - Configuration: getting-started/config.md
+  - The Crew:
+    - Overview: crew/overview.md
+    - All Roles: crew/roles.md
+    - Crew Scaling: crew/scaling.md
+    - Legendary Presets: crew/presets.md
+  - Features:
+    - Mutiny Engine: features/mutiny.md
+    - Fog of War: features/fog-of-war.md
+    - Shore Leave: features/shore-leave.md
+    - Bounty Board: features/bounty-board.md
+    - SOS Mode: features/sos.md
+    - Parley: features/parley.md
+    - Dead Reckoning: features/dead-reckoning.md
+  - Tools: tools/index.md
+  - Skills: skills/index.md
+  - Channels: channels/index.md
+  - CLI Reference: cli/reference.md
+  - Deployment: deployment/index.md

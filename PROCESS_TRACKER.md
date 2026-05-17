@@ -119,4 +119,12 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 23.1: Inter-Crew Message Validation — `security/validation.py` implemented with HMAC to prevent role impersonation.
   - [x] Phase 23.2: Skill Vetting — `security/skill_vetting.py` added to run static pattern matching against community skills pre-installation.
 
+- [x] **Phase 24: MLOps**
+  - [x] Phase 24.1: Trajectory Export — `features/mlops.py` added to export ShareGPT formatted conversation and reasoning trails.
+  - [x] Phase 24.2: Batch Processor — Handled in `features/mlops.py` via `BatchProcessor`.
+
+- [x] **Phase 25: Docs & Polish**
+  - [x] Phase 25.1: MkDocs configuration — `mkdocs.yml` structure set up.
+  - [x] Phase 25.2: GitHub Actions CI/CD workflows added to `.github/workflows/` (docs, publish, test).
+
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
