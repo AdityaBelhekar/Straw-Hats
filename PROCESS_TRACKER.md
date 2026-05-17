@@ -96,4 +96,8 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
 - [x] **Phase 17: Crew Scaling**
   - [x] Phase 17.1: Scaling Engine — `core/crew_scaling.py` with `CrewScaler` assigning roles dynamically based on model scores and available tiers. Unit tests added.
 
+- [x] **Phase 18: More Channels**
+  - [x] Phase 18.1: Discord Channel — `channels/discord.py` created utilizing `discord.py` for mentions and DMs.
+  - [x] Phase 18.2: Slack Channel — `channels/slack.py` utilizing `slack_bolt` with socket mode implementation.
+
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
