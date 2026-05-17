@@ -115,4 +115,8 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 22.1: Fleet Management — `features/fleet.py` to persist multi-tenant isolated ship deployments and track states.
   - [x] Phase 22.2: Fleet CLI — `cli/fleet_commands.py` providing commands to list, create, and switch tracking instances.
 
+- [x] **Phase 23: Security Hardening**
+  - [x] Phase 23.1: Inter-Crew Message Validation — `security/validation.py` implemented with HMAC to prevent role impersonation.
+  - [x] Phase 23.2: Skill Vetting — `security/skill_vetting.py` added to run static pattern matching against community skills pre-installation.
+
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
