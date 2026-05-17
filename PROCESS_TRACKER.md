@@ -93,4 +93,7 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
 - [x] **Phase 16: Model Profiler**
   - [x] Phase 16.1: Profiling Benchmark — `features/profiler.py` with `ModelProfiler` running 5 micro-tasks to map capability profiles, with caching. Unit tests added. `cli/model_commands.py` created for `ship models profile`.
 
+- [x] **Phase 17: Crew Scaling**
+  - [x] Phase 17.1: Scaling Engine — `core/crew_scaling.py` with `CrewScaler` assigning roles dynamically based on model scores and available tiers. Unit tests added.
+
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
