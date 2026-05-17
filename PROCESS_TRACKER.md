@@ -108,4 +108,7 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 20.1: Cron Scheduler — `features/cron.py` utilizing `CronJob` and `CronScheduler` created for managing long running and scheduled tasks.
   - [x] Phase 20.2: Hook System — `features/hooks.py` utilizing `HookRegistry` created with support for multiple core ship lifecycle events.
 
+- [x] **Phase 21: Legendary Crew**
+  - [x] Phase 21.1: Preset System — `config/presets.py` containing 7 pre-built crew configurations.
+
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
