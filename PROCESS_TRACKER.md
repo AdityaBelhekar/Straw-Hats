@@ -104,4 +104,8 @@ Tracking the implementation of "Straw-Hats" (previously The Ship) based on the `
   - [x] Phase 19.1: Browser Tools — `tools/browser.py` with `BrowserNavigateTool` and `BrowserScreenshotTool` implemented using Playwright.
   - [x] Phase 19.2: Code Execution Tool — `tools/code_exec.py` implemented with async subprocess and 30s timeout.
 
+- [x] **Phase 20: Cron & Hooks**
+  - [x] Phase 20.1: Cron Scheduler — `features/cron.py` utilizing `CronJob` and `CronScheduler` created for managing long running and scheduled tasks.
+  - [x] Phase 20.2: Hook System — `features/hooks.py` utilizing `HookRegistry` created with support for multiple core ship lifecycle events.
+
 *Note: Always consult this file when starting a new session to pick up exactly where we left off.*
