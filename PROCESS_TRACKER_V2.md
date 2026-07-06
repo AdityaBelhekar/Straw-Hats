@@ -1,0 +1,74 @@
+# 🏴‍☠️ THE SHIP — V2 Build Tracker
+
+**Tracks:** `SHIP_PRD_V2.md` (v0.2 — Multi-Model Ensemble Harness)
+**Started:** 2026-07-06
+**Rule:** One session = one part = one commit. Each part is self-contained, tested, and committed before the next begins.
+
+> Legend: ⬜ not started · 🟨 in progress · ✅ done
+
+---
+
+## How we work
+
+- Each **Part** below is one working session. Do not start a new part until the current one is committed.
+- Every part ends with: (1) code + tests green, (2) this tracker updated, (3) a `feat:`/`refactor:`/`chore:` commit.
+- Reuse the existing v0.1 backend wherever the PRD says "carried over." New work is the Council Engine, Cost Engine, Captain routing, and the desktop app.
+- Commit message format: `feat(v2): Part N — <title>`.
+
+---
+
+## Phase A — v0.2 The Ensemble (backend foundation)
+
+| # | Part | Scope | PRD ref | Status |
+|---|------|-------|---------|--------|
+| 1 | **Cleanup & Refocus** | Remove messaging channels (Telegram/Discord/Slack); keep CLI. Slim the gateway to a local harness. Migrate config to `helm.yaml` v0.2 schema (providers, captain, judge, routing, council, cost blocks). | §2, §19 | ⬜ |
+| 2 | **Cost & Efficiency Engine** | Task difficulty classifier (trivial→critical), cost ledger (tokens + USD per call/session/council), budget caps (hard/soft), pre-run estimates, savings tracking. | §10 | ⬜ |
+| 3 | **Extended Model Profiling** | Add `research_depth` + `synthesis_quality` dimensions to profiler. Composite orchestration score for Captain/judge selection. Cache + re-profile. | §11, §9.1 | ⬜ |
+| 4 | **Captain Routing** | Intent classifier → Quick / Crew / Council path. Cheap pre-classifier with escalation. Force-mode (`/quick`, `/crew`, `/council`). | §7, §9 | ⬜ |
+| 5 | **Council Engine — Fan-Out** | Stage 1: Captain frames shared objective + rubric; broadcast to N models in parallel (blind); structured report schema (findings, claims, confidence, sources). Participation caps via Cost Engine. | §8.1–8.2 | ⬜ |
+| 6 | **Council Engine — Debate & Vote** | Stage 2 cross-examination (anonymized reports, N rounds, early-stop on consensus, "challenge ≥1 claim"). Stage 3 voting (equal + capability-weighted), contested-point extraction, dedup. | §8.3–8.4, §8.9 | ⬜ |
+| 7 | **Council Engine — Synthesis & Output** | Stage 4 judge synthesis (consensus + contested resolution + minority view), no-new-claims guardrail. Consensus meter, dissent log, "Open the Council" data model. | §8.5–8.6 | ⬜ |
+| 8 | **Council Memory** | Persist each council (objective, participants, reports, debate, vote, synthesis, consensus, cost) in SQLite + FTS5 + vector index. Seed future councils from past ones; searchable recall. | §15 | ⬜ |
+
+## Phase B — v0.3 The Desktop Ship
+
+| # | Part | Scope | PRD ref | Status |
+|---|------|-------|---------|--------|
+| 9 | **Backend Sidecar API** | Localhost WebSocket/HTTP API over the harness. Token streaming + live council state events. PyInstaller-friendly entry point. | §20 (Open Decision 2) | ⬜ |
+| 10 | **Desktop Shell Scaffold** | Tauri app + Python sidecar packaging. Skeleton/pirate theme system + design tokens. App boots and talks to backend. | §16, §20 | ⬜ |
+| 11 | **Chat / Command View** | Prompt bar, mode selector (Auto/Quick/Crew/Council), streaming answer, provenance strip ("Council of 4 · 92% · $0.18"), `@file`/`@url` context. | §16.2 A | ⬜ |
+| 12 | **Council View** | Live panel grid (per-model status), consensus meter, ticking cost meter, reports/debate/vote/dissent expandables. | §16.2 B | ⬜ |
+| 13 | **Helm / Cost / Settings Views** | Models+profiles+Captain/judge, cost/plunder history, encrypted keystore for keys, routing & council defaults, theme. | §16.2 D/E/H, §18 | ⬜ |
+| 14 | **In-App SOS** | In-app distress alerts (banner + OS notification) on loop/repeated-error/budget-exceeded, with intervene/raise-budget/abort. | §16.3 | ⬜ |
+
+## Phase C — v0.4 Depth
+
+| # | Part | Scope | PRD ref | Status |
+|---|------|-------|---------|--------|
+| 15 | **Crew View + Collaboration** | Specialist board in-app: agent↔model↔sub-task, dependencies, status. Crew→Council escalation surfaced. | §16.2 C, §12 | ⬜ |
+| 16 | **Skills & Tools UI + MCP** | Skills hub (search/install/create), per-role tool permissions, MCP server management UI. | §16.2 G, §13–14 | ⬜ |
+| 17 | **Fleet + Dead Reckoning + Debate Tuning** | Fleet (multi-project) in app, Dead Reckoning degraded mode surfaced, multi-round debate + anti-sycophancy guard refinement. | §21 v0.4 | ⬜ |
+
+## Phase D — v1.0 Full Sail
+
+| # | Part | Scope | PRD ref | Status |
+|---|------|-------|---------|--------|
+| 18 | **Plunder Reports & Analytics** | Savings/plunder report + budget analytics dashboards. | §10.5, §21 | ⬜ |
+| 19 | **Replay** | Session & council replay (step through reports→debate→vote→synthesis). | §21 v1.0 | ⬜ |
+| 20 | **MLOps Export** | Trajectory export of single + multi-agent councils as training data. | §21 v1.0 | ⬜ |
+| 21 | **Ship It** | Auto-update, signed installers per OS, optional TUI parity. | §21 v1.0 | ⬜ |
+
+---
+
+## Open decisions to lock before the parts that need them
+
+- **Part 10:** Tauri vs Electron → PRD recommends **Tauri**. (Open Decision 1)
+- **Part 4/5:** Auto-trigger Council aggressiveness → default **on**, always show why + one-click downgrade. (Open Decision 4)
+- **Part 6:** Vote weighting default → **capability-weighted**, show equal tally too. (Open Decision 6)
+- **Part 7:** Default judge → **Captain**, with "designate judge" setting. (Open Decision 3)
+
+---
+
+## Log
+
+- 2026-07-06 — Plan created. 21 parts across 4 phases. Ready to start Part 1.
