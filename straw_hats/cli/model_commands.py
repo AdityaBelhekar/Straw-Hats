@@ -38,8 +38,13 @@ def profile_model(model: str = typer.Argument(..., help="Name of the model to pr
         table.add_row("Speed", f"{profile.speed:.2f}")
         table.add_row("Instruction Following", f"{profile.instruction_following:.2f}")
         table.add_row("Review Accuracy", f"{profile.review_accuracy:.2f}")
+        table.add_row("Research Depth", f"{profile.research_depth:.2f}")
+        table.add_row("Synthesis Quality", f"{profile.synthesis_quality:.2f}")
+        table.add_row("Orchestration Score", f"{profile.orchestration_score:.2f}")
         table.add_row("Best Roles", ", ".join(profile.best_roles))
-        
+        if profile.best_for:
+            table.add_row("Best For", ", ".join(profile.best_for))
+
         console.print(table)
         console.print(f"Profile cached to: {profiler.CACHE_PATH}")
 
