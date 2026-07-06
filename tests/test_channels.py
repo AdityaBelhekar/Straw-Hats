@@ -1,17 +1,18 @@
-"""Tests for Phase 6 — The Radio (Channel System).
+"""Tests for the local channel + router layer.
+
+The v0.2 redesign removed the messaging channels (Telegram/Discord/Slack); the
+Ship is a local desktop app, not a messaging bot. Only the CLI channel and the
+channel-agnostic MessageRouter remain.
 
 Covers:
 - IncomingMessage / OutgoingMessage / Attachment models
 - CLIChannel: set_handler, stop, send
 - MessageRouter: default captain, @mention routing, channel-map routing, edge cases
-- TelegramChannel: graceful import failure
 """
 from __future__ import annotations
 
-import asyncio
 from datetime import datetime
-from typing import Awaitable, Callable
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -21,7 +22,6 @@ from straw_hats.channels.base import (
     OutgoingMessage,
 )
 from straw_hats.channels.cli import CLIChannel, SPECIAL_COMMANDS
-from straw_hats.channels.telegram import TelegramChannel
 from straw_hats.core.agent import AgentRole
 from straw_hats.core.router import MessageRouter
 
@@ -81,7 +81,7 @@ class TestBaseModels:
         """IncomingMessage accepts attachments list."""
         att = Attachment(type="file", path="/tmp/doc.pdf", mime_type="application/pdf")
         msg = IncomingMessage(
-            channel="telegram", user_id="123", content="see attached", attachments=[att]
+            channel="cli", user_id="123", content="see attached", attachments=[att]
         )
         assert len(msg.attachments) == 1
         assert msg.attachments[0].mime_type == "application/pdf"
@@ -190,59 +190,18 @@ class TestMessageRouter:
 
     def test_channel_map_single_agent(self) -> None:
         """Channel configured to route to single agent routes there."""
-        router = MessageRouter(channel_agent_map={"slack": ["Purser"]})
-        msg = make_message("update the timeline", channel="slack")
+        router = MessageRouter(channel_agent_map={"cli": ["Purser"]})
+        msg = make_message("update the timeline", channel="cli")
         assert router.route(msg) == AgentRole.PURSER
 
     def test_channel_map_multi_agent_falls_back_to_captain(self) -> None:
         """Channel map with multiple agents does NOT auto-route → Captain."""
-        router = MessageRouter(channel_agent_map={"discord": ["Bosun", "Surgeon"]})
-        msg = make_message("build something", channel="discord")
+        router = MessageRouter(channel_agent_map={"cli": ["Bosun", "Surgeon"]})
+        msg = make_message("build something", channel="cli")
         assert router.route(msg) == AgentRole.CAPTAIN
 
     def test_mention_takes_priority_over_channel_map(self) -> None:
         """@mention beats channel-specific routing."""
-        router = MessageRouter(channel_agent_map={"telegram": ["Purser"]})
-        msg = make_message("@bosun review this", channel="telegram")
+        router = MessageRouter(channel_agent_map={"cli": ["Purser"]})
+        msg = make_message("@bosun review this", channel="cli")
         assert router.route(msg) == AgentRole.BOSUN
-
-
-# ---------------------------------------------------------------------------
-# 6.3 — TelegramChannel
-# ---------------------------------------------------------------------------
-
-class TestTelegramChannel:
-    @pytest.mark.asyncio
-    async def test_start_graceful_when_library_missing(self) -> None:
-        """TelegramChannel.start() does not raise if python-telegram-bot is absent."""
-        channel = TelegramChannel(token="fake-token")
-        channel.set_handler(AsyncMock())
-
-        with patch.dict("sys.modules", {"telegram": None, "telegram.ext": None}):
-            # Should complete without raising
-            await channel.start()
-
-        # _app should still be None (failed to initialize)
-        assert channel._app is None
-
-    @pytest.mark.asyncio
-    async def test_stop_noop_when_not_started(self) -> None:
-        """stop() is safe to call even if start() was never called."""
-        channel = TelegramChannel(token="fake-token")
-        # Must not raise
-        await channel.stop()
-
-    @pytest.mark.asyncio
-    async def test_send_noop_when_not_started(self) -> None:
-        """send() logs a warning but does not raise when _app is None."""
-        channel = TelegramChannel(token="fake-token")
-        out = OutgoingMessage(channel="telegram", user_id="123", content="hello")
-        # Must not raise
-        await channel.send(out)
-
-    def test_set_handler_stores_handler(self) -> None:
-        """set_handler stores the callable."""
-        channel = TelegramChannel(token="fake")
-        handler = AsyncMock()
-        channel.set_handler(handler)
-        assert channel._handler is handler

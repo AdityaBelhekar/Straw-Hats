@@ -21,7 +21,7 @@
 
 | # | Part | Scope | PRD ref | Status |
 |---|------|-------|---------|--------|
-| 1 | **Cleanup & Refocus** | Remove messaging channels (Telegram/Discord/Slack); keep CLI. Slim the gateway to a local harness. Migrate config to `helm.yaml` v0.2 schema (providers, captain, judge, routing, council, cost blocks). | §2, §19 | ⬜ |
+| 1 | **Cleanup & Refocus** | Remove messaging channels (Telegram/Discord/Slack); keep CLI. Slim the gateway to a local harness. Migrate config to `helm.yaml` v0.2 schema (providers, captain, judge, routing, council, cost blocks). | §2, §19 | ✅ |
 | 2 | **Cost & Efficiency Engine** | Task difficulty classifier (trivial→critical), cost ledger (tokens + USD per call/session/council), budget caps (hard/soft), pre-run estimates, savings tracking. | §10 | ⬜ |
 | 3 | **Extended Model Profiling** | Add `research_depth` + `synthesis_quality` dimensions to profiler. Composite orchestration score for Captain/judge selection. Cache + re-profile. | §11, §9.1 | ⬜ |
 | 4 | **Captain Routing** | Intent classifier → Quick / Crew / Council path. Cheap pre-classifier with escalation. Force-mode (`/quick`, `/crew`, `/council`). | §7, §9 | ⬜ |
@@ -72,3 +72,4 @@
 ## Log
 
 - 2026-07-06 — Plan created. 21 parts across 4 phases. Ready to start Part 1.
+- 2026-07-06 — Part 1 done. Removed Telegram/Discord/Slack channels + tests; migrated config to `helm.yaml` v0.2 schema (captain/judge/routing/council/cost/execution blocks) with YAML load/save; added `resolved_captain_model`; added `helm.example.yaml`; dropped `telegram` extra, added `pyyaml`. Suite: 121 passed.

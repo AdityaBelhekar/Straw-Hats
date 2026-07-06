@@ -1,0 +1,68 @@
+# The Helm — example v0.2 config. Copy to ~/.straw_hats/helm.yaml and edit.
+# See SHIP_PRD_V2.md §19 for the full reference.
+
+name: "my-ship"
+version: "0.2"
+theme: skeleton            # skeleton | dark | nautical | custom
+
+providers:
+  - name: anthropic
+    api_key: "${ANTHROPIC_API_KEY}"
+    models: [claude-opus-4-8, claude-sonnet-5, claude-haiku-4-5]
+  - name: openai
+    api_key: "${OPENAI_API_KEY}"
+    models: [gpt-5, gpt-5-mini]
+  - name: ollama
+    endpoint: "http://localhost:11434"
+    models: [llama3.3, qwen3]
+
+captain:
+  mode: auto                # auto (highest-profiled) | pinned
+  pinned: null
+judge:
+  mode: captain             # captain | pinned
+  pinned: null
+
+routing:
+  auto_classify: true
+  quick_model: gemini-3-flash
+  difficulty_map:
+    trivial: ollama/llama3.3
+    simple: gemini-3-flash
+    moderate: claude-sonnet-5
+    hard: gpt-5
+    critical: claude-opus-4-8
+
+council:
+  auto_trigger: true
+  participants: top_n       # all | top_n | under_cost | manual
+  top_n: 4
+  anonymize_reports: true
+  debate_rounds: 1
+  early_stop_on_consensus: true
+  vote_weighting: capability  # equal | capability
+  judge: captain
+  show_debate_by_default: false
+  max_cost_per_council: 2.00
+
+cost:
+  monthly_budget: 50.00
+  per_council_cap: 2.00
+  prefer_cheap_when_equal: true
+  free_first: true
+  show_estimates: true
+
+memory:
+  agent_memory: true
+  team_memory: true
+  council_memory: true
+  vector_index: true
+
+execution:
+  backend: local            # local | docker
+
+security:
+  memory_scanning: true
+  skill_vetting: true
+  inter_agent_validation: true
+  encrypted_keystore: true

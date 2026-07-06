@@ -53,8 +53,8 @@ class Gateway:
         await self.session_store.initialize()
 
         # Create Captain
-        captain_model = self.settings.crew.captain_model
-        if self.provider_registry.has_model(captain_model):
+        captain_model = self.settings.resolved_captain_model
+        if captain_model and self.provider_registry.has_model(captain_model):
             provider = self.provider_registry.get_provider(captain_model)
             self.captain = CaptainAgent(
                 config=AgentConfig(role=AgentRole.CAPTAIN, model=captain_model),
