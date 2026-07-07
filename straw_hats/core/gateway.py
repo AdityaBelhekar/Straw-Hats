@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from straw_hats.channels.base import IncomingMessage, OutgoingMessage
 from straw_hats.core.agent import AgentConfig, AgentContext, AgentRole
+from straw_hats.core.captain_router import CaptainRouter, RoutingDecision
 from straw_hats.core.logging import get_logger, setup_logging
 from straw_hats.core.router import MessageRouter
 from straw_hats.core.session import SessionMessage, SessionStore
@@ -31,6 +32,11 @@ class Gateway:
         self.provider_registry = ProviderRegistry()
         self.session_store = SessionStore(self.settings.ship_dir / "state.db")
         self.router = MessageRouter()
+        self.captain_router = CaptainRouter(
+            routing=self.settings.routing,
+            council=self.settings.council,
+            captain_model=self.settings.resolved_captain_model,
+        )
         self.captain: CaptainAgent | None = None
         self._running = False
         # Registered channels — name → channel instance (set externally if needed)
@@ -78,6 +84,10 @@ class Gateway:
     # Message handling
     # ------------------------------------------------------------------
 
+    def classify_path(self, content: str) -> RoutingDecision:
+        """Classify *content* into a Quick / Crew / Council handling path."""
+        return self.captain_router.route(content)
+
     async def handle_message(
         self,
         content: str,
@@ -92,6 +102,13 @@ class Gateway:
         """
         if not self.captain:
             return "[Error] No Captain available. Check your model configuration."
+
+        # Classify the handling path (Quick / Crew / Council) and strip any
+        # force prefix. Full per-path dispatch arrives with the Council/Crew
+        # engines; for now the Captain handles the (cleaned) prompt directly.
+        decision = self.classify_path(content)
+        content = decision.prompt
+        log.info(f"Path: {decision.path.value} — {decision.reason}")
 
         # Get or create session
         session = await self.session_store.create_session(
