@@ -230,6 +230,52 @@ class VoteResult(BaseModel):
     outcomes: list[ContestedOutcome] = Field(default_factory=list)
 
 
+# ---------------------------------------------------------------------------
+# Stage 4 — Synthesis + the openable output
+# ---------------------------------------------------------------------------
+
+class CouncilResult(BaseModel):
+    """The final, openable council output (SHIP_PRD_V2 §8.6).
+
+    ``final_answer`` is the single reconciled answer the user sees by default;
+    everything else is the "Open the Council" detail: reports, debate, votes,
+    the consensus meter, and the preserved dissent.
+    """
+
+    council_id: str
+    objective: CouncilObjective
+    final_answer: str = ""
+    consensus_meter: float = 1.0      # 0.0–1.0; higher = stronger agreement
+    participants: list[str] = Field(default_factory=list)
+    reports: list[ResearchReport] = Field(default_factory=list)
+    debate: DebateResult | None = None
+    votes: VoteResult | None = None
+    dissent: list[str] = Field(default_factory=list)   # preserved minority views
+    estimated_cost: float = 0.0
+    actual_cost: float = 0.0
+    aborted: bool = False
+    abort_reason: str | None = None
+
+
+def consensus_from_votes(outcomes: list[ContestedOutcome]) -> float:
+    """Consensus meter: mean decisiveness across contested points.
+
+    No contested points → 1.0 (nothing was disputed). Otherwise each point
+    contributes ``winning_weight / (agree + disagree)`` — a knife-edge split is
+    0.5, unanimous is 1.0 — and the mean is returned.
+    """
+    if not outcomes:
+        return 1.0
+    margins = []
+    for o in outcomes:
+        decided = o.agree_weight + o.disagree_weight
+        if decided <= 0:
+            margins.append(0.5)   # everyone abstained — maximal uncertainty
+        else:
+            margins.append(max(o.agree_weight, o.disagree_weight) / decided)
+    return sum(margins) / len(margins)
+
+
 def _section(text: str, header: str) -> str:
     """Extract a report block under ``HEADER:`` up to the next known header/EOF."""
     return _block(text, header, ("SUMMARY", "FINDINGS", "RECOMMENDATION", "SOURCES"))

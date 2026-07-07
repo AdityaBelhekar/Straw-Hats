@@ -22,6 +22,7 @@ from straw_hats.features.council.schemas import (
     ContestedOutcome,
     ContestedPoint,
     CouncilObjective,
+    CouncilResult,
     Critique,
     DebateResult,
     FanOutResult,
@@ -30,6 +31,7 @@ from straw_hats.features.council.schemas import (
     Stance,
     Vote,
     VoteResult,
+    consensus_from_votes,
     normalize_claim,
 )
 from straw_hats.features.council.selection import ParticipantSelector
@@ -76,6 +78,17 @@ _VOTE_SYSTEM = (
     "VOTE: AGREE|DISAGREE|ABSTAIN\n"
     "RATIONALE: <one sentence>\n"
     "CONFIDENCE: 0.0-1.0"
+)
+
+_JUDGE_SYSTEM = (
+    "You are the judge of a research council. Using ONLY the researchers' "
+    "reports, the debate, and the vote outcomes below, write ONE final answer "
+    "for the user. Adopt the consensus, integrate the best-supported points, "
+    "explicitly resolve each contested point (state the winning position and "
+    "why), and preserve any important minority view in a short caveat.\n"
+    "CRITICAL GUARDRAIL: do not introduce any claim that did not appear in the "
+    "reports or debate. You reconcile — you do not invent. Do not reward "
+    "hedging; prefer substance over caveats."
 )
 
 
@@ -236,6 +249,74 @@ class CouncilEngine:
                 )
             )
             result.outcomes.append(self._tally(point, list(votes), weighting))
+        return result
+
+    @property
+    def judge_model(self) -> str:
+        """The model that writes the synthesis (Captain by default, §8.5)."""
+        configured = self.council.judge
+        if configured and configured != "captain":
+            return configured
+        return self.captain_model
+
+    async def synthesize(
+        self,
+        fanout: FanOutResult,
+        debate: DebateResult,
+        votes: VoteResult,
+    ) -> str:
+        """Stage 4 — the judge reconciles everything into one final answer."""
+        user = _synthesis_user(fanout, debate, votes)
+        try:
+            text, tokens_in, tokens_out = await self._complete(
+                self.judge_model, _JUDGE_SYSTEM, user, max_tokens=self.max_tokens
+            )
+        except Exception as e:  # noqa: BLE001
+            log.warning(f"Synthesis failed: {e}")
+            return ""
+
+        self.cost_ledger.record(
+            self.judge_model, tokens_in, tokens_out,
+            council_id=fanout.council_id, difficulty=TaskDifficulty.CRITICAL,
+        )
+        return text.strip()
+
+    async def run(
+        self,
+        prompt: str,
+        available_models: list[str] | None = None,
+        council_id: str | None = None,
+    ) -> CouncilResult:
+        """Run the whole pipeline: fan-out → debate → vote → synthesis."""
+        fanout = await self.convene_fanout(prompt, available_models, council_id)
+        result = CouncilResult(
+            council_id=fanout.council_id,
+            objective=fanout.objective,
+            participants=fanout.participants,
+            reports=fanout.reports,
+            estimated_cost=fanout.estimated_cost,
+            actual_cost=fanout.actual_cost,
+        )
+        if fanout.aborted:
+            result.aborted = True
+            result.abort_reason = fanout.abort_reason
+            return result
+
+        debate = await self.cross_examine(fanout)
+        votes = await self.vote(fanout, debate)
+        final_answer = await self.synthesize(fanout, debate, votes)
+
+        result.debate = debate
+        result.votes = votes
+        result.final_answer = final_answer
+        result.consensus_meter = consensus_from_votes(votes.outcomes)
+        result.dissent = _dissent_log(votes)
+        result.actual_cost = self.cost_ledger.council_total(fanout.council_id)
+        log.info(
+            f"Council {fanout.council_id} done: consensus "
+            f"{result.consensus_meter:.0%}, {len(votes.outcomes)} contested, "
+            f"${result.actual_cost:.4f}"
+        )
         return result
 
     # ------------------------------------------------------------------
@@ -528,6 +609,61 @@ def _anon_block(label_num: int, report: ResearchReport) -> str:
     if report.recommendation:
         lines.append(f"RECOMMENDATION: {report.recommendation}")
     return "\n".join(lines)
+
+
+def _synthesis_user(
+    fanout: FanOutResult, debate: DebateResult, votes: VoteResult
+) -> str:
+    """Assemble the judge's context from reports, debate, and vote outcomes."""
+    parts = [f"OBJECTIVE: {fanout.objective.objective}"]
+    if fanout.objective.rubric.criteria:
+        parts.append(
+            "RUBRIC:\n"
+            + "\n".join(f"- {c}" for c in fanout.objective.rubric.criteria)
+        )
+
+    parts.append("REPORTS:")
+    for k, r in enumerate(fanout.ok_reports, start=1):
+        block = [f"Report {k}:"]
+        if r.summary:
+            block.append(f"  summary: {r.summary}")
+        if r.recommendation:
+            block.append(f"  recommendation: {r.recommendation}")
+        for c in r.findings:
+            block.append(f"  - {c.statement} (confidence {c.confidence:.1f})")
+        parts.append("\n".join(block))
+
+    if votes.outcomes:
+        parts.append("CONTESTED POINTS (with the council's vote):")
+        for o in votes.outcomes:
+            line = (
+                f"- {o.point.statement} → {o.consensus.value} "
+                f"(agree {o.agree_count}, disagree {o.disagree_count}, "
+                f"abstain {o.abstain_count})"
+            )
+            if o.dissent:
+                line += f"; dissent: {', '.join(o.dissent)}"
+            parts.append(line)
+    else:
+        parts.append("CONTESTED POINTS: none — the council did not disagree.")
+
+    return "\n\n".join(parts)
+
+
+def _dissent_log(votes: VoteResult) -> list[str]:
+    """Preserve minority positions across all contested points (§8.6)."""
+    log_lines: list[str] = []
+    for o in votes.outcomes:
+        if o.consensus is Stance.ABSTAIN and o.votes:
+            log_lines.append(f"No consensus on: {o.point.statement}")
+        elif o.dissent:
+            losing = (
+                "disagreed" if o.consensus is Stance.AGREE else "agreed"
+            )
+            log_lines.append(
+                f"{', '.join(o.dissent)} {losing} on: {o.point.statement}"
+            )
+    return log_lines
 
 
 def _jaccard(a: set[str], b: set[str]) -> float:

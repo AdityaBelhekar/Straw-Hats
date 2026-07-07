@@ -14,6 +14,7 @@ from straw_hats.features.council.schemas import (
     ContestedOutcome,
     ContestedPoint,
     CouncilObjective,
+    CouncilResult,
     Critique,
     DebateResult,
     FanOutResult,
@@ -22,6 +23,7 @@ from straw_hats.features.council.schemas import (
     Stance,
     Vote,
     VoteResult,
+    consensus_from_votes,
 )
 from straw_hats.features.council.selection import ParticipantSelector
 
@@ -31,6 +33,7 @@ __all__ = [
     "ContestedOutcome",
     "ContestedPoint",
     "CouncilObjective",
+    "CouncilResult",
     "CouncilEngine",
     "Critique",
     "DebateResult",
@@ -40,5 +43,6 @@ __all__ = [
     "Stance",
     "Vote",
     "VoteResult",
+    "consensus_from_votes",
     "ParticipantSelector",
 ]
