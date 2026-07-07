@@ -9,20 +9,36 @@ This package implements SHIP_PRD_V2 §8. It is built stage by stage:
 """
 from straw_hats.features.council.engine import CouncilEngine
 from straw_hats.features.council.schemas import (
+    Challenge,
     Claim,
+    ContestedOutcome,
+    ContestedPoint,
     CouncilObjective,
+    Critique,
+    DebateResult,
     FanOutResult,
     ResearchReport,
     Rubric,
+    Stance,
+    Vote,
+    VoteResult,
 )
 from straw_hats.features.council.selection import ParticipantSelector
 
 __all__ = [
+    "Challenge",
     "Claim",
+    "ContestedOutcome",
+    "ContestedPoint",
     "CouncilObjective",
     "CouncilEngine",
+    "Critique",
+    "DebateResult",
     "FanOutResult",
     "ResearchReport",
     "Rubric",
+    "Stance",
+    "Vote",
+    "VoteResult",
     "ParticipantSelector",
 ]

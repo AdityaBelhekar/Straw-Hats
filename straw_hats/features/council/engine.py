@@ -19,10 +19,18 @@ from straw_hats.features.cost import (
     estimate_tokens,
 )
 from straw_hats.features.council.schemas import (
+    ContestedOutcome,
+    ContestedPoint,
     CouncilObjective,
+    Critique,
+    DebateResult,
     FanOutResult,
     ResearchReport,
     Rubric,
+    Stance,
+    Vote,
+    VoteResult,
+    normalize_claim,
 )
 from straw_hats.features.council.selection import ParticipantSelector
 from straw_hats.features.profiler import ModelProfile
@@ -48,6 +56,26 @@ _RESEARCH_SYSTEM = (
     "SUMMARY: <one paragraph>\n"
     "FINDINGS:\n- <finding> [confidence: 0.0-1.0]\n- <finding> [confidence: ...]\n"
     "RECOMMENDATION: <one sentence>"
+)
+
+_DEBATE_SYSTEM = (
+    "You are on a research council reviewing anonymized reports from the other "
+    "researchers (identities hidden). Be a rigorous critic: you MUST challenge "
+    "at least one specific claim you find weakest — agreeing with everything is "
+    "not allowed. Also note anything you would revise in your own view.\n"
+    "Respond in exactly this format:\n"
+    "AGREEMENTS:\n- <point of agreement>\n"
+    "CHALLENGES:\n- <claim you dispute> :: <why it may be wrong> [confidence: 0.x]\n"
+    "REVISIONS:\n- <what you now change in your own view>"
+)
+
+_VOTE_SYSTEM = (
+    "You are voting on a single contested claim on a research council. Judge "
+    "whether the claim is correct.\n"
+    "Respond in exactly this format:\n"
+    "VOTE: AGREE|DISAGREE|ABSTAIN\n"
+    "RATIONALE: <one sentence>\n"
+    "CONFIDENCE: 0.0-1.0"
 )
 
 
@@ -154,6 +182,62 @@ class CouncilEngine:
             rubric=Rubric(criteria=criteria),
         )
 
+    async def cross_examine(
+        self, fanout: FanOutResult, rounds: int | None = None
+    ) -> DebateResult:
+        """Stage 2 — each model critiques the others' anonymized reports.
+
+        Runs up to *rounds* (default ``council.debate_rounds``) passes, stopping
+        early if a round raises no challenges (SHIP_PRD_V2 §8.3). Extracts the
+        contested points from the final round.
+        """
+        rounds = self.council.debate_rounds if rounds is None else rounds
+        reports = fanout.ok_reports
+        result = DebateResult(council_id=fanout.council_id)
+
+        # Need at least two reports to have a debate, and at least one round.
+        if len(reports) < 2 or rounds < 1:
+            result.converged = True
+            return result
+
+        last_critiques: list[Critique] = []
+        for r in range(rounds):
+            critiques = await asyncio.gather(
+                *(
+                    self._critique(i, reports, fanout.objective, fanout.council_id)
+                    for i in range(len(reports))
+                )
+            )
+            last_critiques = list(critiques)
+            result.rounds.append(last_critiques)
+            total_challenges = sum(
+                len(c.challenges) for c in last_critiques if c.ok
+            )
+            if self.council.early_stop_on_consensus and total_challenges == 0:
+                result.converged = True
+                break
+
+        result.contested_points = self._extract_contested(last_critiques)
+        return result
+
+    async def vote(
+        self, fanout: FanOutResult, debate: DebateResult
+    ) -> VoteResult:
+        """Stage 3 — participants vote on each contested point (SHIP_PRD_V2 §8.4)."""
+        weighting = self.council.vote_weighting
+        result = VoteResult(council_id=fanout.council_id, weighting=weighting)
+        voters = [r.model for r in fanout.ok_reports]
+
+        for point in debate.contested_points:
+            votes = await asyncio.gather(
+                *(
+                    self._cast_vote(model, point, fanout.objective, fanout.council_id)
+                    for model in voters
+                )
+            )
+            result.outcomes.append(self._tally(point, list(votes), weighting))
+        return result
+
     # ------------------------------------------------------------------
     # Internals
     # ------------------------------------------------------------------
@@ -221,6 +305,165 @@ class CouncilEngine:
         )
         return report
 
+    async def _critique(
+        self,
+        index: int,
+        reports: list[ResearchReport],
+        objective: CouncilObjective,
+        council_id: str,
+    ) -> Critique:
+        """Run one model's cross-examination over its peers' anonymized reports."""
+        model = reports[index].model
+        peers = [
+            _anon_block(k + 1, r)
+            for k, r in enumerate(reports)
+            if k != index
+        ]
+        user = (
+            f"OBJECTIVE: {objective.objective}\n\n"
+            "Anonymized reports from the other researchers:\n\n"
+            + "\n\n".join(peers)
+        )
+        try:
+            text, tokens_in, tokens_out = await self._complete(
+                model, _DEBATE_SYSTEM, user, max_tokens=self.max_tokens
+            )
+        except Exception as e:  # noqa: BLE001
+            log.warning(f"Cross-examination failed for {model}: {e}")
+            return Critique(model=model, error=f"[Error: {e}]")
+
+        self.cost_ledger.record(
+            model, tokens_in, tokens_out,
+            council_id=council_id, difficulty=TaskDifficulty.HARD,
+            baseline_model=self.captain_model,
+        )
+        return Critique.parse(model, text)
+
+    def _extract_contested(
+        self, critiques: list[Critique]
+    ) -> list[ContestedPoint]:
+        """Group challenges into deduped contested points (SHIP_PRD_V2 §8.9)."""
+        groups: list[dict] = []
+        for crit in critiques:
+            if not crit.ok:
+                continue
+            for challenge in crit.challenges:
+                norm = normalize_claim(challenge.claim)
+                if not norm:
+                    continue
+                tokens = set(norm.split())
+                match = None
+                for g in groups:
+                    if (
+                        norm == g["norm"]
+                        or _jaccard(tokens, g["tokens"]) >= 0.8
+                        or _containment(tokens, g["tokens"]) >= 0.9
+                    ):
+                        match = g
+                        break
+                if match:
+                    match["challengers"].add(crit.model)
+                else:
+                    groups.append(
+                        {
+                            "norm": norm,
+                            "tokens": tokens,
+                            "statement": challenge.claim,
+                            "challengers": {crit.model},
+                        }
+                    )
+        return [
+            ContestedPoint(
+                statement=g["statement"],
+                challengers=sorted(g["challengers"]),
+            )
+            for g in groups
+        ]
+
+    async def _cast_vote(
+        self,
+        model: str,
+        point: ContestedPoint,
+        objective: CouncilObjective,
+        council_id: str,
+    ) -> Vote:
+        """One model's vote on one contested point."""
+        user = f"CLAIM: {point.statement}\nOBJECTIVE: {objective.objective}"
+        try:
+            text, tokens_in, tokens_out = await self._complete(
+                model, _VOTE_SYSTEM, user, max_tokens=150
+            )
+        except Exception as e:  # noqa: BLE001
+            log.warning(f"Vote failed for {model}: {e}")
+            return Vote(model=model, stance=Stance.ABSTAIN, rationale=f"[Error: {e}]")
+
+        self.cost_ledger.record(
+            model, tokens_in, tokens_out,
+            council_id=council_id, difficulty=TaskDifficulty.MODERATE,
+            baseline_model=self.captain_model,
+        )
+        return self._parse_vote(model, text)
+
+    def _parse_vote(self, model: str, text: str) -> Vote:
+        stance = Stance.ABSTAIN
+        vote_line = _extract_any(text, "VOTE").upper()
+        if "DISAGREE" in vote_line:
+            stance = Stance.DISAGREE
+        elif "AGREE" in vote_line:
+            stance = Stance.AGREE
+        conf = _extract_any(text, "CONFIDENCE")
+        try:
+            confidence = float(re.search(r"[01](?:\.\d+)?", conf).group())
+        except (AttributeError, ValueError):
+            confidence = 0.5
+        weight = self._weight_for(model)
+        return Vote(
+            model=model,
+            stance=stance,
+            rationale=_extract_any(text, "RATIONALE"),
+            confidence=confidence,
+            weight=weight,
+        )
+
+    def _weight_for(self, model: str) -> float:
+        """Capability weight for a voter — reasoning score, else neutral 0.5.
+
+        Equal weighting collapses to 1.0 per vote regardless of this value.
+        """
+        profile = self.profiles.get(model)
+        if profile is None:
+            return 0.5
+        return max(0.05, profile.reasoning)
+
+    def _tally(
+        self, point: ContestedPoint, votes: list[Vote], weighting: str
+    ) -> ContestedOutcome:
+        outcome = ContestedOutcome(point=point, votes=votes)
+        for v in votes:
+            w = 1.0 if weighting == "equal" else v.weight
+            if v.stance is Stance.AGREE:
+                outcome.agree_weight += w
+                outcome.agree_count += 1
+            elif v.stance is Stance.DISAGREE:
+                outcome.disagree_weight += w
+                outcome.disagree_count += 1
+            else:
+                outcome.abstain_weight += w
+                outcome.abstain_count += 1
+
+        if outcome.agree_weight > outcome.disagree_weight:
+            outcome.consensus = Stance.AGREE
+            losing = Stance.DISAGREE
+        elif outcome.disagree_weight > outcome.agree_weight:
+            outcome.consensus = Stance.DISAGREE
+            losing = Stance.AGREE
+        else:
+            outcome.consensus = Stance.ABSTAIN  # tie — no clear consensus
+            losing = None
+        if losing is not None:
+            outcome.dissent = [v.model for v in votes if v.stance is losing]
+        return outcome
+
     async def _complete(
         self, model: str, system: str, user: str, *, max_tokens: int
     ) -> tuple[str, int, int]:
@@ -262,3 +505,41 @@ def _extract(text: str, header: str) -> str:
     )
     match = pattern.search(text or "")
     return match.group(1).strip() if match else ""
+
+
+def _extract_any(text: str, header: str) -> str:
+    """Grab the value after ``HEADER:`` up to the next ALL-CAPS header or EOF."""
+    pattern = re.compile(
+        rf"{header}\s*:\s*(.*?)(?=\n\s*[A-Z]{{3,}}\s*:|\Z)",
+        re.IGNORECASE | re.DOTALL,
+    )
+    match = pattern.search(text or "")
+    return match.group(1).strip() if match else ""
+
+
+def _anon_block(label_num: int, report: ResearchReport) -> str:
+    """Render a report as an anonymized block for cross-examination."""
+    lines = [f"Report {label_num}:"]
+    if report.summary:
+        lines.append(f"SUMMARY: {report.summary}")
+    if report.findings:
+        lines.append("FINDINGS:")
+        lines.extend(f"- {c.statement}" for c in report.findings)
+    if report.recommendation:
+        lines.append(f"RECOMMENDATION: {report.recommendation}")
+    return "\n".join(lines)
+
+
+def _jaccard(a: set[str], b: set[str]) -> float:
+    """Jaccard similarity of two token sets (0.0 if either is empty)."""
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
+
+def _containment(a: set[str], b: set[str]) -> float:
+    """Overlap relative to the smaller set — catches a short claim fully inside
+    a longer near-duplicate (0.0 if either is empty)."""
+    if not a or not b:
+        return 0.0
+    return len(a & b) / min(len(a), len(b))

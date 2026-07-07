@@ -7,6 +7,7 @@ never fails — worst case the whole response becomes the summary.
 from __future__ import annotations
 
 import re
+from enum import Enum
 
 from pydantic import BaseModel, Field
 
@@ -109,13 +110,155 @@ class FanOutResult(BaseModel):
         return [r for r in self.reports if r.ok]
 
 
+# ---------------------------------------------------------------------------
+# Stage 2 — Cross-examination (debate)
+# ---------------------------------------------------------------------------
+
+class Challenge(BaseModel):
+    """One model's objection to a specific claim."""
+
+    claim: str
+    reason: str = ""
+    confidence: float = 0.5
+
+
+class Critique(BaseModel):
+    """One model's cross-examination output for a debate round."""
+
+    model: str
+    agreements: list[str] = Field(default_factory=list)
+    challenges: list[Challenge] = Field(default_factory=list)
+    revisions: list[str] = Field(default_factory=list)
+    raw: str = ""
+    error: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None
+
+    @classmethod
+    def parse(cls, model: str, raw: str) -> "Critique":
+        """Parse a cross-examination response.
+
+        Expects ``AGREEMENTS:`` / ``CHALLENGES:`` / ``REVISIONS:`` blocks, with
+        each challenge as ``<claim> :: <reason> [confidence: 0.x]``. Tolerant:
+        missing blocks are simply empty.
+        """
+        crit = cls(model=model, raw=raw)
+        text = (raw or "").strip()
+        if text.startswith("[Error"):
+            crit.error = text
+            return crit
+
+        headers = ("AGREEMENTS", "CHALLENGES", "REVISIONS")
+        crit.agreements = _bullets(_block(text, "AGREEMENTS", headers))
+        crit.revisions = _bullets(_block(text, "REVISIONS", headers))
+        for line in _bullets(_block(text, "CHALLENGES", headers)):
+            conf_match = _CONF_RE.search(line)
+            confidence = float(conf_match.group(1)) if conf_match else 0.5
+            body = _CONF_RE.sub("", line).strip(" []()")
+            claim, _, reason = body.partition("::")
+            claim = claim.strip()
+            if claim:
+                crit.challenges.append(
+                    Challenge(
+                        claim=claim, reason=reason.strip(), confidence=confidence
+                    )
+                )
+        return crit
+
+
+class ContestedPoint(BaseModel):
+    """A claim that at least one model disputed — the crux to be voted on."""
+
+    statement: str
+    challengers: list[str] = Field(default_factory=list)
+
+
+class DebateResult(BaseModel):
+    """Outcome of Stage 2 — critiques per round + the extracted contested points."""
+
+    council_id: str
+    rounds: list[list[Critique]] = Field(default_factory=list)
+    contested_points: list[ContestedPoint] = Field(default_factory=list)
+    converged: bool = False
+
+    @property
+    def num_rounds(self) -> int:
+        return len(self.rounds)
+
+
+# ---------------------------------------------------------------------------
+# Stage 3 — Vote
+# ---------------------------------------------------------------------------
+
+class Stance(str, Enum):
+    AGREE = "agree"
+    DISAGREE = "disagree"
+    ABSTAIN = "abstain"
+
+
+class Vote(BaseModel):
+    model: str
+    stance: Stance
+    rationale: str = ""
+    confidence: float = 0.5
+    weight: float = 1.0     # capability weight applied during tally
+
+
+class ContestedOutcome(BaseModel):
+    """Tally + resolution for one contested point."""
+
+    point: ContestedPoint
+    votes: list[Vote] = Field(default_factory=list)
+    agree_weight: float = 0.0
+    disagree_weight: float = 0.0
+    abstain_weight: float = 0.0
+    # Equal-weight counts, shown alongside so users can see if weighting mattered.
+    agree_count: int = 0
+    disagree_count: int = 0
+    abstain_count: int = 0
+    consensus: Stance = Stance.ABSTAIN
+    dissent: list[str] = Field(default_factory=list)   # models on the losing side
+
+
+class VoteResult(BaseModel):
+    """Outcome of Stage 3 — every contested point resolved."""
+
+    council_id: str
+    weighting: str = "capability"     # equal | capability
+    outcomes: list[ContestedOutcome] = Field(default_factory=list)
+
+
 def _section(text: str, header: str) -> str:
-    """Extract the block under ``HEADER:`` up to the next known header/EOF."""
-    headers = ("SUMMARY", "FINDINGS", "RECOMMENDATION", "SOURCES")
+    """Extract a report block under ``HEADER:`` up to the next known header/EOF."""
+    return _block(text, header, ("SUMMARY", "FINDINGS", "RECOMMENDATION", "SOURCES"))
+
+
+def _block(text: str, header: str, headers: tuple[str, ...]) -> str:
+    """Extract the block under ``header:`` up to the next header in *headers*/EOF."""
     others = "|".join(h for h in headers if h != header)
+    stop = rf"(?=\n\s*(?:{others})\s*:|\Z)" if others else r"(?=\Z)"
+    # Only eat inline spaces after the colon — never the newline, or an empty
+    # block would swallow the following header.
     pattern = re.compile(
-        rf"{header}\s*:\s*(.*?)(?=\n\s*(?:{others})\s*:|\Z)",
+        rf"{header}\s*:[ \t]*(.*?){stop}",
         re.IGNORECASE | re.DOTALL,
     )
     match = pattern.search(text)
     return match.group(1).strip() if match else ""
+
+
+def _bullets(block: str) -> list[str]:
+    """Split a block into non-empty bullet/line items."""
+    items = []
+    for line in block.splitlines():
+        line = line.strip().lstrip("-*•").strip()
+        if line:
+            items.append(line)
+    return items
+
+
+def normalize_claim(text: str) -> str:
+    """Normalize a claim for near-duplicate matching (lowercase, alnum words)."""
+    return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
