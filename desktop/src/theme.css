@@ -1,0 +1,309 @@
+/* The Ship — Skeleton theme. Dark, nautical, skull-and-bones. */
+
+:root {
+  /* Hull & depths */
+  --abyss: #0a0d12;
+  --hull: #10141c;
+  --deck: #161c26;
+  --plank: #1e2632;
+  --rope: #2a3342;
+
+  /* Bone & ink */
+  --bone: #e9e4d6;
+  --bone-dim: #b6b0a0;
+  --bone-faint: #7d7768;
+
+  /* Signals */
+  --gold: #d9a441; /* captain / brass */
+  --gold-bright: #f0c368;
+  --teal: #3fb6a8; /* consensus */
+  --blood: #c0483d; /* dissent / danger */
+  --sea: #4a7fb5; /* links / calm */
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Code", "SF Mono", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 70% -10%, #182233 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #14100c 0%, transparent 55%),
+    var(--abyss);
+  color: var(--bone);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- App shell ---- */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--rope);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand h1 {
+  font-size: 18px;
+  letter-spacing: 4px;
+  margin: 0;
+  font-weight: 700;
+  color: var(--bone);
+}
+.brand small {
+  color: var(--bone-faint);
+  letter-spacing: 2px;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--bone-dim);
+}
+.status .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
+}
+.dot.up {
+  background: var(--teal);
+  box-shadow: 0 0 10px var(--teal);
+}
+.dot.down {
+  background: var(--blood);
+  box-shadow: 0 0 10px var(--blood);
+}
+.status .captain {
+  color: var(--gold-bright);
+}
+
+/* ---- Main ---- */
+.main {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px 120px;
+}
+.stage {
+  width: 100%;
+  max-width: 820px;
+}
+
+.hero {
+  text-align: center;
+  padding: 30px 0 44px;
+  color: var(--bone-faint);
+}
+.hero .mark {
+  opacity: 0.9;
+  filter: drop-shadow(0 6px 24px rgba(217, 164, 65, 0.15));
+}
+.hero .tagline {
+  margin-top: 18px;
+  font-size: 15px;
+  color: var(--bone-dim);
+  font-style: italic;
+}
+
+/* ---- Prompt bar ---- */
+.promptbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 18px 24px 26px;
+  background: linear-gradient(0deg, var(--abyss) 40%, transparent);
+}
+.promptbar .inner {
+  width: 100%;
+  max-width: 820px;
+  background: var(--deck);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 10px 10px 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.promptbar textarea {
+  flex: 1;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--bone);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  max-height: 140px;
+}
+.promptbar textarea::placeholder {
+  color: var(--bone-faint);
+}
+
+.modes {
+  display: flex;
+  gap: 4px;
+  background: var(--hull);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+}
+.modes button {
+  border: none;
+  background: transparent;
+  color: var(--bone-dim);
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.modes button.active {
+  background: var(--gold);
+  color: var(--abyss);
+  font-weight: 600;
+}
+.modes button:hover:not(.active) {
+  color: var(--bone);
+}
+
+.send {
+  border: none;
+  background: var(--gold);
+  color: var(--abyss);
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.send:hover {
+  background: var(--gold-bright);
+}
+.send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---- Answer + provenance ---- */
+.answer {
+  background: var(--deck);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  color: var(--bone);
+}
+.provenance {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--bone-dim);
+  padding: 0 4px;
+}
+.provenance .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.meter {
+  width: 90px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rope);
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--blood), var(--gold), var(--teal));
+}
+
+/* ---- Council panel grid ---- */
+.council-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.crew-card {
+  background: var(--plank);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  transition: border-color 0.2s;
+}
+.crew-card.active {
+  border-color: var(--gold);
+}
+.crew-card.done {
+  border-color: var(--teal);
+}
+.crew-card.failed {
+  border-color: var(--blood);
+}
+.crew-card .name {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--bone);
+}
+.crew-card .phase {
+  font-size: 11px;
+  color: var(--bone-faint);
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.log-line {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--bone-faint);
+  padding: 3px 0;
+}
+.log-line b {
+  color: var(--gold);
+  font-weight: 600;
+}
