@@ -1,0 +1,107 @@
+"""FastAPI app exposing the harness over localhost HTTP + WebSocket."""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
+
+from straw_hats.core.logging import get_logger
+from straw_hats.sidecar.service import HarnessService
+
+log = get_logger("straw_hats.sidecar.app")
+
+
+class PromptRequest(BaseModel):
+    prompt: str
+
+
+def create_app(service: HarnessService) -> FastAPI:
+    """Build the sidecar FastAPI app bound to *service*."""
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        await service.startup()
+        try:
+            yield
+        finally:
+            await service.shutdown()
+
+    app = FastAPI(
+        title="The Ship — Backend Sidecar", version="0.2", lifespan=lifespan
+    )
+
+    # -- info --------------------------------------------------------------
+
+    @app.get("/health")
+    async def health() -> dict:
+        return {
+            "status": "ok",
+            "version": service.settings.version,
+            "captain": service.captain_model,
+            "models": len(service.registry.list_models()),
+        }
+
+    @app.get("/models")
+    async def models() -> dict:
+        return {"models": service.list_models()}
+
+    @app.post("/classify")
+    async def classify(req: PromptRequest) -> dict:
+        return service.classify(req.prompt).model_dump(mode="json")
+
+    # -- council (blocking) ------------------------------------------------
+
+    @app.post("/council")
+    async def run_council(req: PromptRequest) -> dict:
+        result = await service.run_council(req.prompt)
+        return result.model_dump(mode="json")
+
+    # -- council memory ----------------------------------------------------
+
+    @app.get("/councils")
+    async def recent(limit: int = 20) -> dict:
+        summaries = await service.recent_councils(limit)
+        return {"councils": [s.model_dump(mode="json") for s in summaries]}
+
+    @app.get("/councils/search")
+    async def search(q: str, limit: int = 10) -> dict:
+        summaries = await service.search_councils(q, limit)
+        return {"councils": [s.model_dump(mode="json") for s in summaries]}
+
+    @app.get("/councils/{council_id}")
+    async def get_council(council_id: str) -> dict:
+        result = await service.get_council(council_id)
+        if result is None:
+            return {"error": "not_found", "council_id": council_id}
+        return result.model_dump(mode="json")
+
+    # -- council (streaming) -----------------------------------------------
+
+    @app.websocket("/ws/council")
+    async def council_ws(ws: WebSocket) -> None:
+        """Run a council, streaming each stage event, then the final result."""
+        await ws.accept()
+        try:
+            data = await ws.receive_json()
+        except WebSocketDisconnect:
+            return
+        prompt = (data or {}).get("prompt", "")
+
+        async def on_event(event: dict) -> None:
+            await ws.send_json(event)
+
+        try:
+            result = await service.run_council(prompt, on_event=on_event)
+            await ws.send_json(
+                {"type": "result", "result": result.model_dump(mode="json")}
+            )
+        except WebSocketDisconnect:
+            return
+        except Exception as e:  # noqa: BLE001 — report, don't crash the socket
+            log.warning(f"Council over WS failed: {e}")
+            await ws.send_json({"type": "error", "message": str(e)})
+        finally:
+            await ws.close()
+
+    return app

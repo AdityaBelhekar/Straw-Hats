@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import re
 import uuid
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Awaitable, Callable
 
 from straw_hats.config.settings import CouncilConfig
 from straw_hats.core.logging import get_logger
@@ -125,6 +125,16 @@ class CouncilEngine:
             self.council, self.pricebook, self.profiles
         )
         self._nominal_in = 1200  # objective + rubric + format instructions
+        # Live-progress hook, set for the duration of run(). One council at a
+        # time per engine instance — create a fresh engine per concurrent run.
+        self._emit_cb: Callable[[dict], Awaitable[None]] | None = None
+
+    async def _emit(self, event_type: str, council_id: str, **data) -> None:
+        """Forward a live progress event, if a listener is attached."""
+        if self._emit_cb is not None:
+            await self._emit_cb(
+                {"type": event_type, "council_id": council_id, **data}
+            )
 
     # ------------------------------------------------------------------
     # Public API
@@ -146,6 +156,10 @@ class CouncilEngine:
         )
         participants = self.selector.select(models)
         objective = await self.frame_objective(prompt, seed_hint=seed_hint)
+        await self._emit(
+            "objective_framed", council_id,
+            objective=objective.objective, rubric=objective.rubric.criteria,
+        )
 
         result = FanOutResult(
             council_id=council_id,
@@ -156,6 +170,7 @@ class CouncilEngine:
         if not participants:
             result.aborted = True
             result.abort_reason = "No models available to convene a council."
+            await self._emit("council_aborted", council_id, reason=result.abort_reason)
             return result
 
         # Cost cap: estimate the fan-out and trim (or abort) to stay under the
@@ -166,8 +181,13 @@ class CouncilEngine:
         if aborted:
             result.aborted = True
             result.abort_reason = reason
+            await self._emit("council_aborted", council_id, reason=reason)
             return result
 
+        await self._emit(
+            "fanout_started", council_id,
+            participants=participants, estimated_cost=estimate,
+        )
         reports = await asyncio.gather(
             *(self._research(model, objective, council_id) for model in participants)
         )
@@ -247,6 +267,12 @@ class CouncilEngine:
                 break
 
         result.contested_points = self._extract_contested(last_critiques)
+        await self._emit(
+            "debate_completed", fanout.council_id,
+            rounds=result.num_rounds,
+            contested=len(result.contested_points),
+            converged=result.converged,
+        )
         return result
 
     async def vote(
@@ -265,6 +291,9 @@ class CouncilEngine:
                 )
             )
             result.outcomes.append(self._tally(point, list(votes), weighting))
+        await self._emit(
+            "vote_completed", fanout.council_id, contested=len(result.outcomes)
+        )
         return result
 
     @property
@@ -303,12 +332,30 @@ class CouncilEngine:
         available_models: list[str] | None = None,
         council_id: str | None = None,
         seed_from_memory: bool = True,
+        on_event: Callable[[dict], Awaitable[None]] | None = None,
     ) -> CouncilResult:
         """Run the whole pipeline: fan-out → debate → vote → synthesis.
 
         If a store is attached and *seed_from_memory* is set, the Captain is
         seeded with relevant past councils; the finished council is persisted.
+        *on_event*, if given, receives live progress events for each stage
+        (used by the sidecar to stream council state to the UI).
         """
+        self._emit_cb = on_event
+        try:
+            return await self._run(
+                prompt, available_models, council_id, seed_from_memory
+            )
+        finally:
+            self._emit_cb = None
+
+    async def _run(
+        self,
+        prompt: str,
+        available_models: list[str] | None,
+        council_id: str | None,
+        seed_from_memory: bool,
+    ) -> CouncilResult:
         seed_hint = ""
         if self.store is not None and seed_from_memory:
             try:
@@ -334,6 +381,7 @@ class CouncilEngine:
 
         debate = await self.cross_examine(fanout)
         votes = await self.vote(fanout, debate)
+        await self._emit("synthesis_started", fanout.council_id)
         final_answer = await self.synthesize(fanout, debate, votes)
 
         result.debate = debate
@@ -346,6 +394,11 @@ class CouncilEngine:
             f"Council {fanout.council_id} done: consensus "
             f"{result.consensus_meter:.0%}, {len(votes.outcomes)} contested, "
             f"${result.actual_cost:.4f}"
+        )
+        await self._emit(
+            "council_completed", fanout.council_id,
+            consensus_meter=result.consensus_meter,
+            actual_cost=result.actual_cost,
         )
 
         if self.store is not None:
@@ -407,6 +460,7 @@ class CouncilEngine:
         except Exception as e:  # noqa: BLE001 — one model failing must not sink the council
             log.warning(f"Research failed for {model}: {e}")
             report = ResearchReport(model=model, error=f"[Error: {e}]")
+            await self._emit("report_completed", council_id, model=model, ok=False)
             return report
 
         report = ResearchReport.parse(model, text)
@@ -420,6 +474,7 @@ class CouncilEngine:
             difficulty=TaskDifficulty.HARD,
             baseline_model=self.captain_model,
         )
+        await self._emit("report_completed", council_id, model=model, ok=True)
         return report
 
     async def _critique(

@@ -19,6 +19,8 @@ dependencies = [
     "aiosqlite>=0.20",
     "textual>=0.60.0",
     "pyyaml>=6.0",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
 ]
 
 [project.optional-dependencies]
@@ -31,11 +33,13 @@ dev = [
     "black",
     "mypy",
     "pytest",
-    "pytest-asyncio"
+    "pytest-asyncio",
+    "httpx>=0.27",
 ]
 
 [project.scripts]
 straw-hats = "straw_hats.cli.main:app"
+straw-hats-sidecar = "straw_hats.sidecar.server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["straw_hats"]
