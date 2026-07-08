@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import re
 import uuid
+from typing import TYPE_CHECKING
 
 from straw_hats.config.settings import CouncilConfig
 from straw_hats.core.logging import get_logger
@@ -38,6 +39,9 @@ from straw_hats.features.council.selection import ParticipantSelector
 from straw_hats.features.profiler import ModelProfile
 from straw_hats.providers.base import CompletionRequest, Message
 from straw_hats.providers.registry import ProviderRegistry
+
+if TYPE_CHECKING:
+    from straw_hats.features.council.memory import CouncilStore
 
 log = get_logger("straw_hats.features.council.engine")
 
@@ -104,11 +108,13 @@ class CouncilEngine:
         cost_ledger: CostLedger | None = None,
         profiles: dict[str, ModelProfile] | None = None,
         pricebook: PriceBook | None = None,
+        store: "CouncilStore | None" = None,
         max_tokens: int = 800,
     ) -> None:
         self.registry = registry
         self.captain_model = captain_model
         self.council = council or CouncilConfig()
+        self.store = store
         self.pricebook = pricebook or (
             cost_ledger.pricebook if cost_ledger else PriceBook()
         )
@@ -129,6 +135,7 @@ class CouncilEngine:
         prompt: str,
         available_models: list[str] | None = None,
         council_id: str | None = None,
+        seed_hint: str = "",
     ) -> FanOutResult:
         """Frame the objective, pick participants, and run blind research."""
         council_id = council_id or uuid.uuid4().hex[:12]
@@ -138,7 +145,7 @@ class CouncilEngine:
             else self.registry.list_models()
         )
         participants = self.selector.select(models)
-        objective = await self.frame_objective(prompt)
+        objective = await self.frame_objective(prompt, seed_hint=seed_hint)
 
         result = FanOutResult(
             council_id=council_id,
@@ -172,11 +179,20 @@ class CouncilEngine:
         )
         return result
 
-    async def frame_objective(self, prompt: str) -> CouncilObjective:
-        """Ask the Captain to reframe *prompt* into an objective + rubric."""
+    async def frame_objective(
+        self, prompt: str, seed_hint: str = ""
+    ) -> CouncilObjective:
+        """Ask the Captain to reframe *prompt* into an objective + rubric.
+
+        *seed_hint* (e.g. a relevant past council's conclusion) is given to the
+        Captain as background so councils can compound over time.
+        """
+        framing_input = prompt
+        if seed_hint:
+            framing_input = f"{prompt}\n\n[Background]\n{seed_hint}"
         try:
             text, _, _ = await self._complete(
-                self.captain_model, _FRAME_SYSTEM, prompt, max_tokens=400
+                self.captain_model, _FRAME_SYSTEM, framing_input, max_tokens=400
             )
         except Exception as e:  # noqa: BLE001 — framing must not crash a council
             log.warning(f"Objective framing failed: {e}")
@@ -286,9 +302,23 @@ class CouncilEngine:
         prompt: str,
         available_models: list[str] | None = None,
         council_id: str | None = None,
+        seed_from_memory: bool = True,
     ) -> CouncilResult:
-        """Run the whole pipeline: fan-out → debate → vote → synthesis."""
-        fanout = await self.convene_fanout(prompt, available_models, council_id)
+        """Run the whole pipeline: fan-out → debate → vote → synthesis.
+
+        If a store is attached and *seed_from_memory* is set, the Captain is
+        seeded with relevant past councils; the finished council is persisted.
+        """
+        seed_hint = ""
+        if self.store is not None and seed_from_memory:
+            try:
+                seed_hint = await self.store.seed_context(prompt)
+            except Exception as e:  # noqa: BLE001 — seeding is best-effort
+                log.warning(f"Council seeding failed: {e}")
+
+        fanout = await self.convene_fanout(
+            prompt, available_models, council_id, seed_hint=seed_hint
+        )
         result = CouncilResult(
             council_id=fanout.council_id,
             objective=fanout.objective,
@@ -317,6 +347,12 @@ class CouncilEngine:
             f"{result.consensus_meter:.0%}, {len(votes.outcomes)} contested, "
             f"${result.actual_cost:.4f}"
         )
+
+        if self.store is not None:
+            try:
+                await self.store.save(result)
+            except Exception as e:  # noqa: BLE001 — persistence must not lose the answer
+                log.warning(f"Council persistence failed: {e}")
         return result
 
     # ------------------------------------------------------------------

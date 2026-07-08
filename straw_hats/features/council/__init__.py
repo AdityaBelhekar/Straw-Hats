@@ -8,6 +8,11 @@ This package implements SHIP_PRD_V2 §8. It is built stage by stage:
 - Part 7: Stage 4 synthesis + the openable output.
 """
 from straw_hats.features.council.engine import CouncilEngine
+from straw_hats.features.council.memory import (
+    CouncilStore,
+    CouncilSummary,
+    HashingEmbedder,
+)
 from straw_hats.features.council.schemas import (
     Challenge,
     Claim,
@@ -35,6 +40,9 @@ __all__ = [
     "CouncilObjective",
     "CouncilResult",
     "CouncilEngine",
+    "CouncilStore",
+    "CouncilSummary",
+    "HashingEmbedder",
     "Critique",
     "DebateResult",
     "FanOutResult",
