@@ -30,6 +30,11 @@ export function CouncilView({
       contested = (e.contested as number) ?? contested;
     }
   }
+  // When a finished result is present (e.g. loaded from memory or demo), trust
+  // its vote count over the streamed events.
+  if (result?.votes) {
+    contested = result.votes.outcomes.length;
+  }
 
   const phase = latestPhase(events);
 

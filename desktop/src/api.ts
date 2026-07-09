@@ -29,13 +29,32 @@ export type CouncilEvent = {
   [k: string]: unknown;
 };
 
+export type Finding = { statement: string; confidence: number };
+export type Report = {
+  model: string;
+  summary: string;
+  recommendation: string;
+  findings: Finding[];
+  error: string | null;
+};
+export type Outcome = {
+  point: { statement: string; challengers: string[] };
+  consensus: "agree" | "disagree" | "abstain";
+  agree_count: number;
+  disagree_count: number;
+  abstain_count: number;
+  dissent: string[];
+};
 export type CouncilResult = {
   council_id: string;
+  objective: { objective: string; rubric: { criteria: string[] } };
   final_answer: string;
   consensus_meter: number;
   participants: string[];
+  estimated_cost: number;
   actual_cost: number;
-  reports: { model: string; summary: string; recommendation: string }[];
+  reports: Report[];
+  votes: { weighting: string; outcomes: Outcome[] } | null;
   dissent: string[];
   aborted: boolean;
   abort_reason: string | null;

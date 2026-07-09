@@ -307,3 +307,205 @@ body {
   color: var(--gold);
   font-weight: 600;
 }
+
+/* ---- Transcript ---- */
+.turn {
+  margin-bottom: 34px;
+}
+.user-msg {
+  background: var(--hull);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  color: var(--bone);
+  font-size: 14px;
+}
+.ref-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ref-chip {
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--sea);
+  background: rgba(74, 127, 181, 0.12);
+  border: 1px solid rgba(74, 127, 181, 0.3);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.error-answer {
+  color: var(--blood);
+  border-color: rgba(192, 72, 61, 0.4);
+}
+.open-toggle {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--rope);
+  color: var(--gold);
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.open-toggle:hover {
+  border-color: var(--gold);
+  background: rgba(217, 164, 65, 0.08);
+}
+
+/* ---- Open the Council detail ---- */
+.council-detail {
+  margin-top: 14px;
+  border: 1px solid var(--rope);
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.25);
+  padding: 18px 20px;
+}
+.detail-section {
+  margin-bottom: 20px;
+}
+.detail-section:last-child {
+  margin-bottom: 0;
+}
+.detail-head {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+.detail-body {
+  font-size: 14px;
+  color: var(--bone);
+  line-height: 1.55;
+}
+.detail-body.muted {
+  color: var(--bone-dim);
+  font-size: 13px;
+}
+.rubric {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tag {
+  font-size: 11px;
+  color: var(--bone-dim);
+  background: var(--plank);
+  border: 1px solid var(--rope);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.report-card {
+  background: var(--plank);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+.report-card.failed {
+  border-color: var(--blood);
+  opacity: 0.7;
+}
+.report-model {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+.report-summary {
+  font-size: 13px;
+  color: var(--bone);
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+.finding {
+  font-size: 12px;
+  color: var(--bone-dim);
+  padding: 3px 0;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.finding .conf {
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 11px;
+  min-width: 34px;
+}
+.report-rec {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--gold);
+}
+.report-error {
+  font-size: 12px;
+  color: var(--blood);
+  font-style: italic;
+}
+
+.contested {
+  margin-bottom: 14px;
+}
+.contested-claim {
+  font-size: 13px;
+  color: var(--bone);
+  margin-bottom: 6px;
+}
+.tally {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--hull);
+}
+.tally .seg.agree {
+  background: var(--teal);
+}
+.tally .seg.disagree {
+  background: var(--blood);
+}
+.tally .seg.abstain {
+  background: var(--rope);
+}
+.tally-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--bone-faint);
+  align-items: center;
+}
+.verdict {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 5px;
+}
+.verdict.agree {
+  color: var(--teal);
+  border: 1px solid var(--teal);
+}
+.verdict.disagree {
+  color: var(--blood);
+  border: 1px solid var(--blood);
+}
+.verdict.abstain {
+  color: var(--bone-faint);
+  border: 1px solid var(--rope);
+}
+.dissenters {
+  color: var(--blood);
+}
