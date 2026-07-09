@@ -104,6 +104,7 @@ export function App() {
             estimated_cost: 0,
             actual_cost: 0,
             reports: [],
+            debate: null,
             votes: null,
             dissent: [],
             aborted: false,

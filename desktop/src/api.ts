@@ -45,6 +45,18 @@ export type Outcome = {
   abstain_count: number;
   dissent: string[];
 };
+export type Challenge = { claim: string; reason: string; confidence: number };
+export type Critique = {
+  model: string;
+  agreements: string[];
+  challenges: Challenge[];
+  revisions: string[];
+  error: string | null;
+};
+export type Debate = {
+  rounds: Critique[][];
+  converged: boolean;
+} | null;
 export type CouncilResult = {
   council_id: string;
   objective: { objective: string; rubric: { criteria: string[] } };
@@ -54,6 +66,7 @@ export type CouncilResult = {
   estimated_cost: number;
   actual_cost: number;
   reports: Report[];
+  debate: Debate;
   votes: { weighting: string; outcomes: Outcome[] } | null;
   dissent: string[];
   aborted: boolean;

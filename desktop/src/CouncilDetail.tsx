@@ -51,6 +51,38 @@ export function CouncilDetail({ result }: { result: CouncilResult }) {
         </div>
       </div>
 
+      {result.debate && result.debate.rounds.length > 0 && (
+        <div className="detail-section">
+          <div className="detail-head">
+            Cross-examination
+            {result.debate.converged ? " · converged" : ""}
+          </div>
+          {result.debate.rounds.map((round, ri) => (
+            <div key={ri} className="debate-round">
+              {result.debate!.rounds.length > 1 && (
+                <div className="round-label">Round {ri + 1}</div>
+              )}
+              {round
+                .filter((c) => !c.error && c.challenges.length > 0)
+                .map((c) => (
+                  <div key={c.model} className="critique">
+                    <div className="critique-model">{c.model} challenged</div>
+                    {c.challenges.map((ch, ci) => (
+                      <div key={ci} className="challenge">
+                        <span className="conf">{Math.round(ch.confidence * 100)}%</span>
+                        <span>
+                          <b>{ch.claim}</b>
+                          {ch.reason ? ` — ${ch.reason}` : ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="detail-section">
         <div className="detail-head">
           Contested points ({outcomes.length})

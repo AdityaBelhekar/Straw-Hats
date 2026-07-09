@@ -130,10 +130,19 @@ class CouncilEngine:
         self._emit_cb: Callable[[dict], Awaitable[None]] | None = None
 
     async def _emit(self, event_type: str, council_id: str, **data) -> None:
-        """Forward a live progress event, if a listener is attached."""
+        """Forward a live progress event, if a listener is attached.
+
+        Every event carries the running per-council spend so the UI can tick a
+        live cost meter against the pre-run estimate.
+        """
         if self._emit_cb is not None:
             await self._emit_cb(
-                {"type": event_type, "council_id": council_id, **data}
+                {
+                    "type": event_type,
+                    "council_id": council_id,
+                    "cost": self.cost_ledger.council_total(council_id),
+                    **data,
+                }
             )
 
     # ------------------------------------------------------------------

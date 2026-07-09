@@ -57,6 +57,39 @@ export const DEMO_COUNCIL: CouncilResult = {
       error: null,
     },
   ],
+  debate: {
+    converged: false,
+    rounds: [
+      [
+        {
+          model: "claude-opus-4-8",
+          agreements: ["Postgres fits the load"],
+          challenges: [
+            {
+              claim: "MongoDB is the better default here",
+              reason: "the schema is not volatile enough to justify it",
+              confidence: 0.8,
+            },
+          ],
+          revisions: [],
+          error: null,
+        },
+        {
+          model: "deepseek-v4",
+          agreements: [],
+          challenges: [
+            {
+              claim: "Schemaless writes speed up early iteration",
+              reason: "JSONB gives the same flexibility inside Postgres",
+              confidence: 0.7,
+            },
+          ],
+          revisions: [],
+          error: null,
+        },
+      ],
+    ],
+  },
   votes: {
     weighting: "capability",
     outcomes: [
