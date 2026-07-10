@@ -6,6 +6,7 @@ import { CouncilDetail } from "./CouncilDetail";
 import { HelmView } from "./HelmView";
 import { CostView } from "./CostView";
 import { SettingsView } from "./SettingsView";
+import { SosBanner, notifySos, type Sos } from "./SosBanner";
 import { parseRefs, refIcon, type ContextRef } from "./context";
 import { DEMO_COUNCIL } from "./demo";
 import {
@@ -45,6 +46,7 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [nav, setNav] = useState<Nav>("chat");
+  const [sos, setSos] = useState<Sos | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -98,9 +100,14 @@ export function App() {
         reason: `${decision.path.toUpperCase()} — ${decision.reason}`,
       }));
       if (decision.path === "council") {
-        const res = await runCouncil(decision.prompt, (e) =>
-          patch(id, (t) => ({ ...t, events: [...t.events, e] }))
-        );
+        const res = await runCouncil(decision.prompt, (e) => {
+          patch(id, (t) => ({ ...t, events: [...t.events, e] }));
+          if (e.type === "sos") {
+            const signal = e as unknown as Sos;
+            setSos(signal);
+            notifySos(signal);
+          }
+        });
         patch(id, (t) => ({ ...t, result: res, running: false }));
       } else {
         patch(id, (t) => ({
@@ -138,10 +145,18 @@ export function App() {
     }
   }
 
+  function onSosAction(action: string) {
+    if (action === "raise_budget" || action === "configure_models") {
+      setNav("settings");
+    }
+    setSos(null);
+  }
+
   const online = !!health && health.status === "ok";
 
   return (
     <div className="app">
+      {sos && <SosBanner sos={sos} onAction={onSosAction} />}
       <header className="topbar">
         <div className="brand">
           <SkullMark size={30} />

@@ -804,3 +804,62 @@ body {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* ---- SOS banner ---- */
+.sos-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: linear-gradient(90deg, rgba(192, 72, 61, 0.22), rgba(192, 72, 61, 0.08));
+  border-bottom: 1px solid var(--blood);
+  animation: sos-in 0.25s ease;
+}
+@keyframes sos-in {
+  from { transform: translateY(-100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sos-mark {
+  font-size: 22px;
+}
+.sos-body {
+  flex: 1;
+}
+.sos-title {
+  font-weight: 700;
+  color: var(--bone);
+  font-size: 14px;
+}
+.sos-reason {
+  font-size: 12px;
+  color: var(--bone-dim);
+  margin-top: 2px;
+}
+.sos-actions {
+  display: flex;
+  gap: 8px;
+}
+.sos-act {
+  background: var(--blood);
+  color: var(--bone);
+  border: none;
+  border-radius: 7px;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sos-act:hover {
+  filter: brightness(1.15);
+}
+.sos-dismiss {
+  background: transparent;
+  color: var(--bone-dim);
+  border: 1px solid var(--rope);
+  border-radius: 7px;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sos-dismiss:hover {
+  color: var(--bone);
+}

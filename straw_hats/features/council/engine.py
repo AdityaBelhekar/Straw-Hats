@@ -129,6 +129,15 @@ class CouncilEngine:
         # time per engine instance — create a fresh engine per concurrent run.
         self._emit_cb: Callable[[dict], Awaitable[None]] | None = None
 
+    async def _sos(
+        self, council_id: str, kind: str, reason: str, actions: list[str]
+    ) -> None:
+        """Raise an in-app distress signal (SHIP_PRD_V2 §16.3)."""
+        log.warning(f"SOS [{kind}] council {council_id}: {reason}")
+        await self._emit(
+            "sos", council_id, kind=kind, reason=reason, actions=actions
+        )
+
     async def _emit(self, event_type: str, council_id: str, **data) -> None:
         """Forward a live progress event, if a listener is attached.
 
@@ -179,6 +188,10 @@ class CouncilEngine:
         if not participants:
             result.aborted = True
             result.abort_reason = "No models available to convene a council."
+            await self._sos(
+                council_id, "no_models", result.abort_reason,
+                ["configure_models"],
+            )
             await self._emit("council_aborted", council_id, reason=result.abort_reason)
             return result
 
@@ -190,6 +203,10 @@ class CouncilEngine:
         if aborted:
             result.aborted = True
             result.abort_reason = reason
+            await self._sos(
+                council_id, "budget", reason or "Per-council cost cap exceeded.",
+                ["raise_budget", "reduce_participants", "abort"],
+            )
             await self._emit("council_aborted", council_id, reason=reason)
             return result
 
@@ -206,6 +223,15 @@ class CouncilEngine:
             f"Council {council_id}: {len(result.ok_reports)}/{len(participants)} "
             f"reports, est ${estimate:.4f} / actual ${result.actual_cost:.4f}"
         )
+
+        # Every participant failed — there's nothing to debate. Distress + abort.
+        if not result.ok_reports:
+            result.aborted = True
+            result.abort_reason = "Every model failed to produce a report."
+            await self._sos(
+                council_id, "errors", result.abort_reason, ["retry", "abort"]
+            )
+            await self._emit("council_aborted", council_id, reason=result.abort_reason)
         return result
 
     async def frame_objective(
