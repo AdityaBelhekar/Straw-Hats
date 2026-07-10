@@ -16,6 +16,10 @@ class PromptRequest(BaseModel):
     prompt: str
 
 
+class ProviderKeyRequest(BaseModel):
+    key: str
+
+
 def create_app(service: HarnessService) -> FastAPI:
     """Build the sidecar FastAPI app bound to *service*."""
 
@@ -49,6 +53,35 @@ def create_app(service: HarnessService) -> FastAPI:
     @app.post("/classify")
     async def classify(req: PromptRequest) -> dict:
         return service.classify(req.prompt).model_dump(mode="json")
+
+    # -- helm: providers + config ------------------------------------------
+
+    @app.get("/providers")
+    async def providers() -> dict:
+        return {"providers": service.list_providers()}
+
+    @app.put("/providers/{name}/key")
+    async def set_provider_key(name: str, req: ProviderKeyRequest) -> dict:
+        service.set_provider_key(name, req.key)
+        return {"name": name, "has_key": True}
+
+    @app.get("/config")
+    async def get_config() -> dict:
+        return service.get_config()
+
+    @app.put("/config")
+    async def update_config(patch: dict) -> dict:
+        return service.update_config(patch)
+
+    # -- cost / plunder ----------------------------------------------------
+
+    @app.get("/cost/summary")
+    async def cost_summary() -> dict:
+        return service.cost_summary()
+
+    @app.get("/cost/plunder")
+    async def plunder() -> dict:
+        return service.plunder_report().model_dump(mode="json")
 
     # -- council (blocking) ------------------------------------------------
 

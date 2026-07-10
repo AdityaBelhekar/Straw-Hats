@@ -628,3 +628,179 @@ body {
   font-size: 11px;
   min-width: 34px;
 }
+
+/* ---- Top nav ---- */
+.nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 30px;
+}
+.nav button {
+  background: transparent;
+  border: none;
+  color: var(--bone-faint);
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.nav button:hover {
+  color: var(--bone);
+}
+.nav button.active {
+  color: var(--bone);
+  background: var(--plank);
+}
+
+/* ---- Views (Helm / Cost / Settings) ---- */
+.view {
+  width: 100%;
+  padding-bottom: 40px;
+}
+.view-title {
+  font-size: 20px;
+  letter-spacing: 1px;
+  margin: 6px 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.saved-flash {
+  font-size: 12px;
+  color: var(--teal);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.view-section {
+  margin-bottom: 28px;
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.muted {
+  color: var(--bone-faint);
+  font-size: 13px;
+}
+
+.helm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.helm-table th {
+  text-align: left;
+  color: var(--bone-faint);
+  font-weight: 500;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rope);
+}
+.helm-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--plank);
+  color: var(--bone-dim);
+}
+.captain-badge {
+  margin-right: 6px;
+}
+
+.provider-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--plank);
+}
+.provider-row > span:nth-child(2) {
+  flex: 1;
+}
+.provider-row input,
+.setting-field input[type="number"],
+.setting-field select,
+.setting-field input[type="text"] {
+  background: var(--hull);
+  border: 1px solid var(--rope);
+  color: var(--bone);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.provider-row input[type="password"] {
+  flex: 1;
+  min-width: 120px;
+}
+.key-set {
+  color: var(--teal);
+  font-size: 12px;
+}
+.key-missing {
+  color: var(--bone-faint);
+  font-size: 12px;
+}
+
+.setting-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--plank);
+  font-size: 14px;
+  color: var(--bone);
+}
+
+/* ---- Cost stats ---- */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.stat {
+  background: var(--deck);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--bone);
+}
+.stat-value.teal {
+  color: var(--teal);
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--bone-faint);
+  margin-top: 4px;
+}
+.spend-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.spend-row > span:first-child {
+  min-width: 160px;
+}
+.spend-bar {
+  flex: 1;
+  height: 8px;
+  background: var(--hull);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.spend-bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+}
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -4,10 +4,15 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from straw_hats.config.settings import CouncilConfig, StrawHatsSettings
+from straw_hats.config.settings import (
+    CouncilConfig,
+    ProviderConfig,
+    StrawHatsSettings,
+)
 from straw_hats.features.council import CouncilStore
 from straw_hats.providers.base import BaseProvider, CompletionChunk
 from straw_hats.providers.registry import ProviderRegistry
+from straw_hats.security.keystore import EncryptedKeystore
 from straw_hats.sidecar import HarnessService, create_app
 
 
@@ -43,10 +48,15 @@ def service(tmp_path):
     reg = ProviderRegistry()
     for m in ("m1", "m2"):
         reg._instances[m] = reg._providers[m] = CouncilProvider(m)
-    settings = StrawHatsSettings(council=CouncilConfig(participants="all"))
+    settings = StrawHatsSettings(
+        council=CouncilConfig(participants="all"),
+        providers=[ProviderConfig(name="anthropic", models=["m1", "m2"])],
+    )
     store = CouncilStore(db_path=tmp_path / "councils.db")
+    keystore = EncryptedKeystore(base_dir=tmp_path)
     return HarnessService(
-        settings=settings, registry=reg, store=store, captain_model="m1"
+        settings=settings, registry=reg, store=store,
+        captain_model="m1", keystore=keystore,
     )
 
 
@@ -101,6 +111,45 @@ class TestCouncilEndpoints:
     def test_get_missing_council(self, client) -> None:
         r = client.get("/councils/does-not-exist")
         assert r.json()["error"] == "not_found"
+
+
+class TestHelmAndCost:
+    def test_get_config(self, client) -> None:
+        cfg = client.get("/config").json()
+        assert cfg["council"]["participants"] == "all"
+        assert "cost" in cfg and "routing" in cfg
+        # No secrets in the config payload.
+        assert "api_key" not in str(cfg)
+
+    def test_update_config_persists_editable_block(self, client) -> None:
+        r = client.put("/config", json={"council": {"debate_rounds": 3}})
+        assert r.json()["council"]["debate_rounds"] == 3
+        # Re-read confirms it stuck.
+        assert client.get("/config").json()["council"]["debate_rounds"] == 3
+
+    def test_update_config_ignores_non_editable(self, client) -> None:
+        # providers is not in the editable allowlist — must be a no-op.
+        before = client.get("/providers").json()["providers"]
+        client.put("/config", json={"providers": []})
+        after = client.get("/providers").json()["providers"]
+        assert len(after) == len(before)
+
+    def test_providers_and_key_status(self, client) -> None:
+        providers = client.get("/providers").json()["providers"]
+        assert providers[0]["name"] == "anthropic"
+        assert providers[0]["has_key"] is False
+
+        client.put("/providers/anthropic/key", json={"key": "sk-123"})
+        providers = client.get("/providers").json()["providers"]
+        assert providers[0]["has_key"] is True
+
+    def test_cost_summary_and_plunder(self, client) -> None:
+        client.post("/council", json={"prompt": "pick a database"})
+        summary = client.get("/cost/summary").json()
+        assert summary["total_spent"] > 0
+        plunder = client.get("/cost/plunder").json()
+        assert plunder["call_count"] > 0
+        assert "by_model_spend" in plunder
 
 
 class TestStreaming:

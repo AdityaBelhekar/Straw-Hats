@@ -84,6 +84,79 @@ export async function getModels(): Promise<ModelInfo[]> {
   return (await r.json()).models;
 }
 
+export type ProviderInfo = {
+  name: string;
+  models: string[];
+  endpoint: string | null;
+  has_key: boolean;
+};
+export async function getProviders(): Promise<ProviderInfo[]> {
+  const r = await fetch("/api/providers");
+  return (await r.json()).providers;
+}
+export async function setProviderKey(name: string, key: string): Promise<void> {
+  await fetch(`/api/providers/${encodeURIComponent(name)}/key`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key }),
+  });
+}
+
+export type Config = {
+  theme: string;
+  version: string;
+  captain: { mode: string; pinned: string | null };
+  judge: { mode: string; pinned: string | null };
+  routing: { auto_classify: boolean; quick_model: string | null };
+  council: {
+    auto_trigger: boolean;
+    participants: string;
+    top_n: number;
+    debate_rounds: number;
+    vote_weighting: string;
+    anonymize_reports: boolean;
+    max_cost_per_council: number;
+  };
+  cost: {
+    monthly_budget: number | null;
+    per_council_cap: number;
+    free_first: boolean;
+    prefer_cheap_when_equal: boolean;
+  };
+};
+export async function getConfig(): Promise<Config> {
+  return (await fetch("/api/config")).json();
+}
+export async function updateConfig(patch: Record<string, unknown>): Promise<Config> {
+  const r = await fetch("/api/config", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  return r.json();
+}
+
+export type Plunder = {
+  total_spent: number;
+  total_saved: number;
+  call_count: number;
+  routed_cheap_count: number;
+  by_difficulty: Record<string, number>;
+  by_model_spend: Record<string, number>;
+};
+export async function getPlunder(): Promise<Plunder> {
+  return (await fetch("/api/cost/plunder")).json();
+}
+export type CostSummary = {
+  total_spent: number;
+  monthly_budget: number | null;
+  over_budget: boolean;
+  per_council_cap: number;
+};
+export async function getCostSummary(): Promise<CostSummary> {
+  return (await fetch("/api/cost/summary")).json();
+}
+
 export async function classify(prompt: string): Promise<RoutingDecision> {
   const r = await fetch("/api/classify", {
     method: "POST",

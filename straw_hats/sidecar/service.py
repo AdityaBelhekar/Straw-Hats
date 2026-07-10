@@ -8,14 +8,16 @@ from __future__ import annotations
 
 from typing import Awaitable, Callable
 
-from straw_hats.config.settings import CouncilConfig, StrawHatsSettings
+from straw_hats.config.settings import CouncilConfig, StrawHatsSettings, save_config
 from straw_hats.core.captain_router import CaptainRouter, RoutingDecision
 from straw_hats.core.logging import get_logger
 from straw_hats.features.cost import CostLedger, PriceBook
+from straw_hats.features.cost import PlunderReport
 from straw_hats.features.council import CouncilEngine, CouncilResult, CouncilStore
 from straw_hats.features.council.memory import CouncilSummary
 from straw_hats.features.profiler import ModelProfile, ModelProfiler
 from straw_hats.providers.registry import ProviderRegistry
+from straw_hats.security.keystore import EncryptedKeystore
 
 log = get_logger("straw_hats.sidecar.service")
 
@@ -29,11 +31,13 @@ class HarnessService:
         profiles: dict[str, ModelProfile] | None = None,
         store: CouncilStore | None = None,
         captain_model: str | None = None,
+        keystore: EncryptedKeystore | None = None,
     ) -> None:
         self.settings = settings or StrawHatsSettings()
         self.registry = registry or ProviderRegistry()
         self.profiles = profiles or {}
         self.store = store
+        self._keystore = keystore
         self.council: CouncilConfig = self.settings.council
         self.captain_model = (
             captain_model or self.settings.resolved_captain_model or ""
@@ -143,3 +147,82 @@ class HarnessService:
         if self.store is None:
             return []
         return await self.store.search(query, limit)
+
+    # -- cost --------------------------------------------------------------
+
+    def plunder_report(self) -> PlunderReport:
+        return self.cost_ledger.plunder_report()
+
+    def cost_summary(self) -> dict:
+        return {
+            "total_spent": self.cost_ledger.total_usd(),
+            "monthly_budget": self.settings.cost.monthly_budget,
+            "over_budget": self.cost_ledger.monthly_over_budget(),
+            "per_council_cap": self.settings.cost.per_council_cap,
+        }
+
+    # -- keystore ----------------------------------------------------------
+
+    @property
+    def keystore(self) -> EncryptedKeystore:
+        # Created lazily so tests that never touch keys don't write files.
+        if self._keystore is None:
+            self._keystore = EncryptedKeystore(base_dir=self.settings.ship_dir)
+        return self._keystore
+
+    def list_providers(self) -> list[dict]:
+        return [
+            {
+                "name": p.name,
+                "models": p.models,
+                "endpoint": p.endpoint,
+                "has_key": self.keystore.has(p.name),
+            }
+            for p in self.settings.providers
+        ]
+
+    def set_provider_key(self, name: str, secret: str) -> None:
+        self.keystore.set(name, secret)
+
+    # -- config ------------------------------------------------------------
+
+    def get_config(self) -> dict:
+        """Config for the UI — no secrets (keys live in the keystore)."""
+        s = self.settings
+        return {
+            "theme": s.theme,
+            "version": s.version,
+            "captain": s.captain.model_dump(),
+            "judge": s.judge.model_dump(),
+            "routing": s.routing.model_dump(),
+            "council": s.council.model_dump(),
+            "cost": s.cost.model_dump(),
+            "memory": s.memory.model_dump(),
+            "execution": s.execution.model_dump(),
+        }
+
+    # Only these top-level blocks may be edited from the UI.
+    _EDITABLE = {"theme", "captain", "judge", "routing", "council", "cost"}
+
+    def update_config(self, patch: dict) -> dict:
+        """Apply a partial config update, persist to helm.yaml, and re-read."""
+        data = self.settings.model_dump(mode="json", exclude={"base_dir"})
+        for key, value in patch.items():
+            if key not in self._EDITABLE:
+                continue
+            if isinstance(value, dict) and isinstance(data.get(key), dict):
+                data[key].update(value)
+            else:
+                data[key] = value
+        self.settings = StrawHatsSettings(**data)
+        self.council = self.settings.council
+        self.router = CaptainRouter(
+            routing=self.settings.routing,
+            council=self.council,
+            captain_model=self.captain_model,
+        )
+        try:
+            save_config(self.settings)
+        except Exception as e:  # noqa: BLE001 — persistence failure shouldn't 500
+            log.warning(f"Failed to persist config: {e}")
+        return self.get_config()

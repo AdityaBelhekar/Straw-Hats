@@ -3,6 +3,9 @@ import { SkullMark } from "./SkullMark";
 import { PromptBar, type Mode } from "./PromptBar";
 import { CouncilView } from "./CouncilView";
 import { CouncilDetail } from "./CouncilDetail";
+import { HelmView } from "./HelmView";
+import { CostView } from "./CostView";
+import { SettingsView } from "./SettingsView";
 import { parseRefs, refIcon, type ContextRef } from "./context";
 import { DEMO_COUNCIL } from "./demo";
 import {
@@ -28,10 +31,20 @@ type Turn = {
 
 let nextId = 1;
 
+type Nav = "chat" | "helm" | "cost" | "settings";
+const NAV: Nav[] = ["chat", "helm", "cost", "settings"];
+const NAV_LABEL: Record<Nav, string> = {
+  chat: "Command",
+  helm: "Helm",
+  cost: "Plunder",
+  settings: "Settings",
+};
+
 export function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [busy, setBusy] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [nav, setNav] = useState<Nav>("chat");
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -137,6 +150,17 @@ export function App() {
             <small>a crew of many minds</small>
           </div>
         </div>
+        <nav className="nav">
+          {NAV.map((n) => (
+            <button
+              key={n}
+              className={n === nav ? "active" : ""}
+              onClick={() => setNav(n)}
+            >
+              {NAV_LABEL[n]}
+            </button>
+          ))}
+        </nav>
         <div className="status">
           <span>
             <span className={`dot ${online ? "up" : "down"}`} />
@@ -151,6 +175,11 @@ export function App() {
         </div>
       </header>
 
+      {nav === "helm" && <main className="main"><div className="stage"><HelmView /></div></main>}
+      {nav === "cost" && <main className="main"><div className="stage"><CostView /></div></main>}
+      {nav === "settings" && <main className="main"><div className="stage"><SettingsView /></div></main>}
+
+      {nav === "chat" && (
       <main className="main">
         <div className="stage">
           {turns.length === 0 && (
@@ -172,8 +201,9 @@ export function App() {
           <div ref={endRef} />
         </div>
       </main>
+      )}
 
-      <PromptBar onSend={onSend} busy={busy} />
+      {nav === "chat" && <PromptBar onSend={onSend} busy={busy} />}
     </div>
   );
 }
