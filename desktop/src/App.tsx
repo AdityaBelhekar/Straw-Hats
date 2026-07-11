@@ -3,6 +3,7 @@ import { SkullMark } from "./SkullMark";
 import { PromptBar, type Mode } from "./PromptBar";
 import { CouncilView } from "./CouncilView";
 import { CouncilDetail } from "./CouncilDetail";
+import { CrewBoard } from "./CrewBoard";
 import { HelmView } from "./HelmView";
 import { CostView } from "./CostView";
 import { SettingsView } from "./SettingsView";
@@ -13,8 +14,10 @@ import {
   classify,
   getHealth,
   runCouncil,
+  runCrew,
   type CouncilEvent,
   type CouncilResult,
+  type CrewResult,
   type Health,
 } from "./api";
 
@@ -23,8 +26,10 @@ type Turn = {
   prompt: string;
   refs: ContextRef[];
   reason: string;
+  path: "quick" | "crew" | "council";
   events: CouncilEvent[];
   result: CouncilResult | null;
+  crew: CrewResult | null;
   error: string;
   running: boolean;
   open: boolean;
@@ -58,8 +63,10 @@ export function App() {
           prompt: "Which database should I use for my new SaaS app?",
           refs: [],
           reason: "COUNCIL — Research/analysis/decision intent.",
+          path: "council",
           events: [],
           result: DEMO_COUNCIL,
+          crew: null,
           error: "",
           running: false,
           open: true,
@@ -85,8 +92,10 @@ export function App() {
         prompt,
         refs: parseRefs(prompt),
         reason: "",
+        path: "council",
         events: [],
         result: null,
+        crew: null,
         error: "",
         running: true,
         open: false,
@@ -97,6 +106,7 @@ export function App() {
       const decision = await classify(prompt);
       patch(id, (t) => ({
         ...t,
+        path: decision.path,
         reason: `${decision.path.toUpperCase()} — ${decision.reason}`,
       }));
       if (decision.path === "council") {
@@ -109,6 +119,11 @@ export function App() {
           }
         });
         patch(id, (t) => ({ ...t, result: res, running: false }));
+      } else if (decision.path === "crew") {
+        const res = await runCrew(decision.prompt, (e) =>
+          patch(id, (t) => ({ ...t, events: [...t.events, e] }))
+        );
+        patch(id, (t) => ({ ...t, crew: res, running: false }));
       } else {
         patch(id, (t) => ({
           ...t,
@@ -242,7 +257,16 @@ function TurnView({ turn, onToggle }: { turn: Turn; onToggle: () => void }) {
 
       {turn.reason && <div className="log-line">⚑ {turn.reason}</div>}
 
-      {(turn.running || (r && r.participants.length > 0)) && (
+      {turn.path === "crew" && (turn.running || turn.crew) && (
+        <CrewBoard events={turn.events} result={turn.crew} />
+      )}
+      {turn.crew && !turn.error && (
+        <div className="answer">
+          {turn.crew.summary || turn.crew.abort_reason || "Crew finished."}
+        </div>
+      )}
+
+      {turn.path === "council" && (turn.running || (r && r.participants.length > 0)) && (
         <CouncilView events={turn.events} result={r} />
       )}
 

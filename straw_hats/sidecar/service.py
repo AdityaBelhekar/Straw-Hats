@@ -15,6 +15,7 @@ from straw_hats.features.cost import CostLedger, PriceBook
 from straw_hats.features.cost import PlunderReport
 from straw_hats.features.council import CouncilEngine, CouncilResult, CouncilStore
 from straw_hats.features.council.memory import CouncilSummary
+from straw_hats.features.crew import CrewEngine, CrewResult
 from straw_hats.features.profiler import ModelProfile, ModelProfiler
 from straw_hats.providers.registry import ProviderRegistry
 from straw_hats.security.keystore import EncryptedKeystore
@@ -130,6 +131,24 @@ class HarnessService:
         on_event: Callable[[dict], Awaitable[None]] | None = None,
     ) -> CouncilResult:
         return await self.make_engine().run(prompt, on_event=on_event)
+
+    def make_crew_engine(self) -> CrewEngine:
+        """A fresh crew engine; escalations reuse a council engine."""
+        return CrewEngine(
+            self.registry,
+            captain_model=self.captain_model,
+            cost_ledger=self.cost_ledger,
+            profiles=self.profiles,
+            pricebook=self.pricebook,
+            council_engine=self.make_engine(),
+        )
+
+    async def run_crew(
+        self,
+        prompt: str,
+        on_event: Callable[[dict], Awaitable[None]] | None = None,
+    ) -> CrewResult:
+        return await self.make_crew_engine().run(prompt, on_event=on_event)
 
     # -- memory ------------------------------------------------------------
 

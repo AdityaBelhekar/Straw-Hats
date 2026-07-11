@@ -73,6 +73,26 @@ export type CouncilResult = {
   abort_reason: string | null;
 };
 
+export type CrewTask = {
+  id: number;
+  title: string;
+  role: string;
+  model: string;
+  depends_on: number[];
+  escalate: boolean;
+  status: "planned" | "running" | "done" | "failed" | "escalated";
+  output: string;
+  error: string | null;
+};
+export type CrewResult = {
+  prompt: string;
+  tasks: CrewTask[];
+  summary: string;
+  escalations: number;
+  aborted: boolean;
+  abort_reason: string | null;
+};
+
 export async function getHealth(): Promise<Health> {
   const r = await fetch("/api/health");
   if (!r.ok) throw new Error(`health ${r.status}`);
@@ -166,20 +186,21 @@ export async function classify(prompt: string): Promise<RoutingDecision> {
   return r.json();
 }
 
-// Run a council over the WebSocket, invoking onEvent for each stage event.
-// Resolves with the final CouncilResult.
-export function runCouncil(
+// Run a job over a WebSocket, invoking onEvent for each stage event. Resolves
+// with the final result payload.
+function runOverWs<T>(
+  path: string,
   prompt: string,
   onEvent: (e: CouncilEvent) => void
-): Promise<CouncilResult> {
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const proto = location.protocol === "https:" ? "wss" : "ws";
-    const ws = new WebSocket(`${proto}://${location.host}/ws/council`);
+    const ws = new WebSocket(`${proto}://${location.host}${path}`);
     ws.onopen = () => ws.send(JSON.stringify({ prompt }));
     ws.onmessage = (msg) => {
       const data = JSON.parse(msg.data);
       if (data.type === "result") {
-        resolve(data.result as CouncilResult);
+        resolve(data.result as T);
         ws.close();
       } else if (data.type === "error") {
         reject(new Error(String(data.message)));
@@ -188,6 +209,20 @@ export function runCouncil(
         onEvent(data as CouncilEvent);
       }
     };
-    ws.onerror = () => reject(new Error("council socket error"));
+    ws.onerror = () => reject(new Error(`${path} socket error`));
   });
+}
+
+export function runCouncil(
+  prompt: string,
+  onEvent: (e: CouncilEvent) => void
+): Promise<CouncilResult> {
+  return runOverWs<CouncilResult>("/ws/council", prompt, onEvent);
+}
+
+export function runCrew(
+  prompt: string,
+  onEvent: (e: CouncilEvent) => void
+): Promise<CrewResult> {
+  return runOverWs<CrewResult>("/ws/crew", prompt, onEvent);
 }

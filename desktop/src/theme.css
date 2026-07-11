@@ -863,3 +863,87 @@ body {
 .sos-dismiss:hover {
   color: var(--bone);
 }
+
+/* ---- Crew board ---- */
+.crew-board {
+  margin-bottom: 12px;
+}
+.board-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.bounty {
+  background: var(--plank);
+  border: 1px solid var(--rope);
+  border-left: 3px solid var(--rope);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+.bounty.running {
+  border-left-color: var(--gold);
+}
+.bounty.done {
+  border-left-color: var(--teal);
+}
+.bounty.failed {
+  border-left-color: var(--blood);
+}
+.bounty.escalated {
+  border-left-color: var(--sea);
+}
+.bounty-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.bounty-role {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold-bright);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.escalate-badge {
+  font-size: 10px;
+  color: var(--sea);
+  border: 1px solid rgba(74, 127, 181, 0.4);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+.bounty-title {
+  font-size: 13px;
+  color: var(--bone);
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+.bounty-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--bone-faint);
+}
+.bounty-meta .deps {
+  font-family: var(--mono);
+}
+.bounty-status {
+  margin-top: 8px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--bone-faint);
+}
+.bounty-status.running {
+  color: var(--gold);
+}
+.bounty-status.done {
+  color: var(--teal);
+}
+.bounty-status.failed {
+  color: var(--blood);
+}
+.bounty-status.escalated {
+  color: var(--sea);
+}

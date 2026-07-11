@@ -33,6 +33,15 @@ class CouncilProvider(BaseProvider):
             )
         elif "voting on a single contested claim" in system:
             yield CompletionChunk(delta="VOTE: DISAGREE\nRATIONALE: r\nCONFIDENCE: 0.8")
+        elif "Captain planning a build task" in system:
+            yield CompletionChunk(
+                delta="TASK 1 | role: Bosun | needs: - | build it\n"
+                "TASK 2 | role: Surgeon | needs: 1 | test it"
+            )
+        elif "Summarize the crew" in system:
+            yield CompletionChunk(delta="Built and tested.")
+        elif "on a development crew" in system:
+            yield CompletionChunk(delta="did the work")
         else:
             yield CompletionChunk(delta="FINAL: Use PostgreSQL.")
 
@@ -173,3 +182,19 @@ class TestStreaming:
         assert "council_completed" in types
         assert types[-1] == "result"
         assert result["final_answer"]
+
+    def test_ws_crew_streams_tasks_then_result(self, client) -> None:
+        with client.websocket_connect("/ws/crew") as ws:
+            ws.send_json({"prompt": "build me an auth feature"})
+            types = []
+            while True:
+                msg = ws.receive_json()
+                types.append(msg["type"])
+                if msg["type"] == "result":
+                    result = msg["result"]
+                    break
+        assert "crew_started" in types
+        assert "plan_ready" in types
+        assert types.count("task_completed") == 2
+        assert "crew_completed" in types
+        assert len(result["tasks"]) == 2

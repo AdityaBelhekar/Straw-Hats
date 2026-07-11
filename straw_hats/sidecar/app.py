@@ -90,6 +90,11 @@ def create_app(service: HarnessService) -> FastAPI:
         result = await service.run_council(req.prompt)
         return result.model_dump(mode="json")
 
+    @app.post("/crew")
+    async def run_crew(req: PromptRequest) -> dict:
+        result = await service.run_crew(req.prompt)
+        return result.model_dump(mode="json")
+
     # -- council memory ----------------------------------------------------
 
     @app.get("/councils")
@@ -133,6 +138,32 @@ def create_app(service: HarnessService) -> FastAPI:
             return
         except Exception as e:  # noqa: BLE001 — report, don't crash the socket
             log.warning(f"Council over WS failed: {e}")
+            await ws.send_json({"type": "error", "message": str(e)})
+        finally:
+            await ws.close()
+
+    @app.websocket("/ws/crew")
+    async def crew_ws(ws: WebSocket) -> None:
+        """Run a crew task, streaming task events, then the final result."""
+        await ws.accept()
+        try:
+            data = await ws.receive_json()
+        except WebSocketDisconnect:
+            return
+        prompt = (data or {}).get("prompt", "")
+
+        async def on_event(event: dict) -> None:
+            await ws.send_json(event)
+
+        try:
+            result = await service.run_crew(prompt, on_event=on_event)
+            await ws.send_json(
+                {"type": "result", "result": result.model_dump(mode="json")}
+            )
+        except WebSocketDisconnect:
+            return
+        except Exception as e:  # noqa: BLE001
+            log.warning(f"Crew over WS failed: {e}")
             await ws.send_json({"type": "error", "message": str(e)})
         finally:
             await ws.close()
