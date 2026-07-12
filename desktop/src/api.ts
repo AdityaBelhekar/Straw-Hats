@@ -177,6 +177,96 @@ export async function getCostSummary(): Promise<CostSummary> {
   return (await fetch("/api/cost/summary")).json();
 }
 
+// -- skills, tools & MCP (Part 16) -----------------------------------------
+
+export type SkillSummary = {
+  name: string;
+  version: string;
+  description: string;
+  roles: string[];
+  tags: string[];
+  source: "builtin" | "user" | "workspace" | "auto_created";
+};
+export type SkillDetail = SkillSummary & {
+  body: string;
+  path: string;
+  vetting: { is_safe: boolean; warnings: string[] };
+};
+export async function getSkills(q?: string): Promise<SkillSummary[]> {
+  const url = q ? `/api/skills?q=${encodeURIComponent(q)}` : "/api/skills";
+  return (await (await fetch(url)).json()).skills;
+}
+export async function getSkill(name: string): Promise<SkillDetail> {
+  return (await fetch(`/api/skills/${encodeURIComponent(name)}`)).json();
+}
+export type CreateSkillResult = {
+  ok: boolean;
+  error?: string;
+  path?: string;
+  name?: string;
+  vetting?: { is_safe: boolean; warnings: string[] } | null;
+};
+export async function createSkill(body: {
+  skill_name: string;
+  description: string;
+  body: string;
+  roles: string[];
+  tags: string[];
+}): Promise<CreateSkillResult> {
+  const r = await fetch("/api/skills", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return r.json();
+}
+
+export type ToolInfo = {
+  name: string;
+  description: string;
+  category: string;
+  allowed_roles: string[];
+};
+export async function getTools(): Promise<{ tools: ToolInfo[]; roles: string[] }> {
+  return (await fetch("/api/tools")).json();
+}
+export async function setToolPermission(
+  name: string,
+  roles: string[]
+): Promise<{ ok: boolean; allowed_roles?: string[]; error?: string }> {
+  const r = await fetch(`/api/tools/${encodeURIComponent(name)}/permission`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ roles }),
+  });
+  return r.json();
+}
+
+export type McpServer = {
+  name: string;
+  transport: "stdio" | "sse" | "http";
+  command: string;
+  args: string[];
+  url: string | null;
+  enabled: boolean;
+};
+export async function getMcpServers(): Promise<McpServer[]> {
+  return (await (await fetch("/api/mcp/servers")).json()).servers;
+}
+export async function saveMcpServer(
+  server: Partial<McpServer> & { name: string }
+): Promise<{ ok: boolean; error?: string }> {
+  const r = await fetch("/api/mcp/servers", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(server),
+  });
+  return r.json();
+}
+export async function removeMcpServer(name: string): Promise<void> {
+  await fetch(`/api/mcp/servers/${encodeURIComponent(name)}`, { method: "DELETE" });
+}
+
 export async function classify(prompt: string): Promise<RoutingDecision> {
   const r = await fetch("/api/classify", {
     method: "POST",

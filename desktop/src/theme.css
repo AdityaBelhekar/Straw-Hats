@@ -947,3 +947,221 @@ body {
 .bounty-status.escalated {
   color: var(--sea);
 }
+
+/* ── The Charts: skills, tools & MCP (Part 16) ───────────────────── */
+.skill-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--rope);
+}
+.skill-tabs button {
+  background: none;
+  border: none;
+  color: var(--bone-faint);
+  font-family: var(--font);
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.skill-tabs button:hover { color: var(--bone); }
+.skill-tabs button.active {
+  color: var(--gold-bright);
+  border-bottom-color: var(--gold);
+}
+
+.skill-toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.skill-search {
+  flex: 1;
+  background: var(--plank);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius-sm);
+  color: var(--bone);
+  font-family: var(--font);
+  padding: 8px 12px;
+}
+.skill-new {
+  background: var(--gold);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--abyss);
+  font-weight: 600;
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.skill-new:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.skill-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.skill-card {
+  text-align: left;
+  background: var(--plank);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius);
+  padding: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--bone);
+}
+.skill-card:hover { border-color: var(--gold); }
+.skill-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.skill-source {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--rope);
+  color: var(--bone-faint);
+}
+.skill-source.src-builtin { color: var(--sea); border-color: var(--sea); }
+.skill-source.src-user,
+.skill-source.src-auto_created { color: var(--gold); border-color: var(--gold); }
+.skill-source.src-workspace { color: var(--teal); border-color: var(--teal); }
+.role-tag { color: var(--teal); border-color: var(--teal); }
+
+/* modal */
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 60px 20px;
+  z-index: 40;
+  overflow-y: auto;
+}
+.modal {
+  background: var(--deck);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius);
+  padding: 20px;
+  max-width: 720px;
+  width: 100%;
+  box-shadow: var(--shadow);
+}
+.modal-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--bone-faint);
+  cursor: pointer;
+  font-size: 14px;
+}
+.modal-close:hover { color: var(--blood); }
+.modal-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+.skill-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+.skill-field input,
+.skill-field textarea {
+  background: var(--plank);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius-sm);
+  color: var(--bone);
+  font-family: var(--font);
+  padding: 8px 10px;
+}
+.skill-field textarea { font-family: var(--mono); font-size: 12px; }
+.skill-body {
+  margin-top: 12px;
+  background: var(--abyss);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.vet-ok, .vet-warn {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.vet-ok { color: var(--teal); background: rgba(0, 0, 0, 0.2); }
+.vet-warn { color: var(--blood); background: rgba(0, 0, 0, 0.2); }
+.vet-line { font-family: var(--mono); font-size: 11px; margin-top: 4px; }
+
+/* tool permissions */
+.tool-row {
+  border: 1px solid var(--rope);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: var(--plank);
+}
+.tool-head { display: flex; align-items: center; gap: 10px; }
+.tool-cat {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--rope);
+  color: var(--bone-faint);
+}
+.tool-cat.cat-execution { color: var(--blood); border-color: var(--blood); }
+.tool-cat.cat-filesystem { color: var(--gold); border-color: var(--gold); }
+.tool-cat.cat-web { color: var(--sea); border-color: var(--sea); }
+.tool-desc { margin: 4px 0 8px; }
+.role-chip {
+  font-size: 11px;
+  background: var(--plank);
+  border: 1px solid var(--rope);
+  border-radius: 6px;
+  padding: 2px 8px;
+  color: var(--bone-faint);
+  cursor: pointer;
+}
+.role-chip:hover { border-color: var(--gold); }
+.role-chip.on {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--abyss);
+  font-weight: 600;
+}
+
+/* MCP */
+.mcp-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.mcp-add input {
+  flex: 1;
+  min-width: 140px;
+  background: var(--plank);
+  border: 1px solid var(--rope);
+  border-radius: var(--radius-sm);
+  color: var(--bone);
+  font-family: var(--font);
+  padding: 8px 10px;
+}

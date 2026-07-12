@@ -8,7 +8,13 @@ from __future__ import annotations
 
 from typing import Awaitable, Callable
 
-from straw_hats.config.settings import CouncilConfig, StrawHatsSettings, save_config
+from straw_hats.config.settings import (
+    CouncilConfig,
+    MCPServerConfig,
+    StrawHatsSettings,
+    save_config,
+)
+from straw_hats.core.agent import AgentRole
 from straw_hats.core.captain_router import CaptainRouter, RoutingDecision
 from straw_hats.core.logging import get_logger
 from straw_hats.features.cost import CostLedger, PriceBook
@@ -19,8 +25,40 @@ from straw_hats.features.crew import CrewEngine, CrewResult
 from straw_hats.features.profiler import ModelProfile, ModelProfiler
 from straw_hats.providers.registry import ProviderRegistry
 from straw_hats.security.keystore import EncryptedKeystore
+from straw_hats.security.skill_vetting import SkillVetter
+from straw_hats.skills.registry import SkillRegistry
+from straw_hats.tools.browser import BrowserNavigateTool, BrowserScreenshotTool
+from straw_hats.tools.code_exec import CodeExecuteTool
+from straw_hats.tools.filesystem import (
+    FileEditTool,
+    FileListTool,
+    FileReadTool,
+    FileWriteTool,
+)
+from straw_hats.tools.shell import ShellExecuteTool, ShellReadonlyTool
+from straw_hats.tools.web_search import WebSearchTool
+from straw_hats.tools.write_skill import WriteSkillTool
 
 log = get_logger("straw_hats.sidecar.service")
+
+# The catalog of tools the harness can grant to agents, grouped by risk
+# category so the permissions UI can surface how dangerous each one is.
+# (name, description, category) is read straight off the class attributes.
+_TOOL_CLASSES: dict[str, list] = {
+    "filesystem": [FileReadTool, FileWriteTool, FileEditTool, FileListTool],
+    "execution": [CodeExecuteTool, ShellExecuteTool, ShellReadonlyTool],
+    "web": [WebSearchTool, BrowserNavigateTool, BrowserScreenshotTool],
+    "skills": [WriteSkillTool],
+}
+TOOL_CATALOG: list[dict] = [
+    {
+        "name": cls.name,
+        "description": cls.description,
+        "category": category,
+    }
+    for category, classes in _TOOL_CLASSES.items()
+    for cls in classes
+]
 
 
 class HarnessService:
@@ -39,6 +77,7 @@ class HarnessService:
         self.profiles = profiles or {}
         self.store = store
         self._keystore = keystore
+        self._skill_registry: SkillRegistry | None = None
         self.council: CouncilConfig = self.settings.council
         self.captain_model = (
             captain_model or self.settings.resolved_captain_model or ""
@@ -179,6 +218,143 @@ class HarnessService:
             "over_budget": self.cost_ledger.monthly_over_budget(),
             "per_council_cap": self.settings.cost.per_council_cap,
         }
+
+    # -- skills ------------------------------------------------------------
+
+    @property
+    def skill_registry(self) -> SkillRegistry:
+        """Lazily discovered skills (builtin + user + workspace)."""
+        if self._skill_registry is None:
+            reg = SkillRegistry(project_root=self.settings.ship_dir.parent)
+            reg.load_all()
+            self._skill_registry = reg
+        return self._skill_registry
+
+    @staticmethod
+    def _skill_summary(skill) -> dict:
+        fm = skill.frontmatter
+        return {
+            "name": fm.name,
+            "version": fm.version,
+            "description": fm.description,
+            "roles": fm.roles,
+            "tags": fm.tags,
+            "source": skill.source,
+        }
+
+    def list_skills(self) -> list[dict]:
+        return [self._skill_summary(s) for s in self.skill_registry.list_all()]
+
+    def search_skills(self, query: str) -> list[dict]:
+        return [self._skill_summary(s) for s in self.skill_registry.search(query)]
+
+    def get_skill(self, name: str) -> dict | None:
+        skill = self.skill_registry.get(name)
+        if skill is None:
+            return None
+        is_safe, warnings = SkillVetter().vet(skill)
+        return {
+            **self._skill_summary(skill),
+            "body": skill.body,
+            "path": str(skill.path),
+            "vetting": {"is_safe": is_safe, "warnings": warnings},
+        }
+
+    async def create_skill(
+        self,
+        *,
+        skill_name: str,
+        description: str,
+        body: str,
+        roles: list[str] | None = None,
+        tags: list[str] | None = None,
+    ) -> dict:
+        """Create a user skill via WriteSkillTool, vet it, and register it."""
+        result = await WriteSkillTool().execute(
+            skill_name=skill_name,
+            description=description,
+            body=body,
+            agent_role="Captain",
+            roles=roles or [],
+            tags=tags or [],
+        )
+        if not result.success:
+            return {"ok": False, "error": result.error}
+
+        # Reload so the new skill shows up, then vet it for the UI.
+        self._skill_registry = None
+        vetting = None
+        skill = self.skill_registry.get(skill_name)
+        if skill is not None:
+            is_safe, warnings = SkillVetter().vet(skill)
+            vetting = {"is_safe": is_safe, "warnings": warnings}
+        return {
+            "ok": True,
+            "path": result.metadata.get("path"),
+            "name": skill_name,
+            "vetting": vetting,
+        }
+
+    # -- tools & permissions -----------------------------------------------
+
+    @staticmethod
+    def agent_roles() -> list[str]:
+        return [r.value for r in AgentRole]
+
+    def list_tools(self) -> list[dict]:
+        """Tool catalog with each tool's per-role permission (empty = all)."""
+        perms = self.settings.tools.permissions
+        return [
+            {**entry, "allowed_roles": perms.get(entry["name"], [])}
+            for entry in TOOL_CATALOG
+        ]
+
+    def set_tool_permission(self, name: str, roles: list[str]) -> dict:
+        """Grant a tool to specific roles (empty list = all roles), persist."""
+        valid = {t["name"] for t in TOOL_CATALOG}
+        if name not in valid:
+            return {"ok": False, "error": f"unknown tool: {name}"}
+        allowed = {r.value for r in AgentRole}
+        roles = [r for r in roles if r in allowed]
+        perms = dict(self.settings.tools.permissions)
+        if roles:
+            perms[name] = roles
+        else:
+            perms.pop(name, None)
+        self._persist(tools={"permissions": perms})
+        return {"ok": True, "name": name, "allowed_roles": roles}
+
+    # -- MCP servers -------------------------------------------------------
+
+    def list_mcp_servers(self) -> list[dict]:
+        return [s.model_dump(mode="json") for s in self.settings.mcp.servers]
+
+    def save_mcp_server(self, server: dict) -> dict:
+        """Add or replace an MCP server by name, persist to helm.yaml."""
+        try:
+            cfg = MCPServerConfig(**server)
+        except Exception as e:  # noqa: BLE001 — bad input → 200 with error
+            return {"ok": False, "error": f"invalid server: {e}"}
+        servers = [s for s in self.settings.mcp.servers if s.name != cfg.name]
+        servers.append(cfg)
+        self._persist(mcp={"servers": [s.model_dump(mode="json") for s in servers]})
+        return {"ok": True, "server": cfg.model_dump(mode="json")}
+
+    def remove_mcp_server(self, name: str) -> dict:
+        servers = [s for s in self.settings.mcp.servers if s.name != name]
+        self._persist(mcp={"servers": [s.model_dump(mode="json") for s in servers]})
+        return {"ok": True, "removed": name}
+
+    def _persist(self, **blocks: dict) -> None:
+        """Rebuild settings with *blocks* merged in and save to helm.yaml."""
+        data = self.settings.model_dump(mode="json", exclude={"base_dir"})
+        for key, value in blocks.items():
+            data[key] = value
+        self.settings = StrawHatsSettings(**data)
+        try:
+            save_config(self.settings)
+        except Exception as e:  # noqa: BLE001 — persistence failure shouldn't 500
+            log.warning(f"Failed to persist config: {e}")
 
     # -- keystore ----------------------------------------------------------
 

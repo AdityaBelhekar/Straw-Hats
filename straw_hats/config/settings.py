@@ -119,6 +119,32 @@ class ExecutionConfig(BaseModel):
     docker: DockerExecConfig = DockerExecConfig()
 
 
+class MCPServerConfig(BaseModel):
+    """A Model Context Protocol server the harness can connect to (§14)."""
+
+    name: str
+    transport: Literal["stdio", "sse", "http"] = "stdio"
+    command: str = ""            # for stdio: the executable, e.g. "npx"
+    args: list[str] = []         # for stdio: command args
+    url: str | None = None       # for sse/http transports
+    enabled: bool = True
+
+
+class MCPConfig(BaseModel):
+    servers: list[MCPServerConfig] = []
+
+
+class ToolsConfig(BaseModel):
+    """Per-role tool permissions (§13).
+
+    ``permissions`` maps a tool name → the agent roles allowed to use it.
+    A tool absent from the map, or mapped to an empty list, is available to
+    **all** roles (matching the registry's "None = all" default).
+    """
+
+    permissions: dict[str, list[str]] = {}
+
+
 class SecurityConfig(BaseModel):
     memory_scanning: bool = True
     skill_vetting: bool = True
@@ -151,6 +177,8 @@ class StrawHatsSettings(BaseSettings):
     memory: MemoryConfig = MemoryConfig()
     execution: ExecutionConfig = ExecutionConfig()
     security: SecurityConfig = SecurityConfig()
+    tools: ToolsConfig = ToolsConfig()
+    mcp: MCPConfig = MCPConfig()
 
     @property
     def ship_dir(self) -> Path:

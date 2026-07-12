@@ -161,6 +161,107 @@ class TestHelmAndCost:
         assert "by_model_spend" in plunder
 
 
+class TestSkillsEndpoints:
+    def test_list_skills_includes_builtin(self, client) -> None:
+        skills = client.get("/skills").json()["skills"]
+        names = {s["name"] for s in skills}
+        assert "react" in names
+        react = next(s for s in skills if s["name"] == "react")
+        assert react["source"] == "builtin"
+        assert "roles" in react and "tags" in react
+
+    def test_search_skills(self, client) -> None:
+        skills = client.get("/skills", params={"q": "react"}).json()["skills"]
+        assert skills and all("react" in s["name"] or "react" in s["description"].lower()
+                              or any("react" in t for t in s["tags"]) for s in skills)
+
+    def test_get_skill_detail_with_vetting(self, client) -> None:
+        skill = client.get("/skills/react").json()
+        assert skill["name"] == "react"
+        assert skill["body"]
+        assert "vetting" in skill and "is_safe" in skill["vetting"]
+
+    def test_get_missing_skill(self, client) -> None:
+        assert client.get("/skills/nope-not-real").json()["error"] == "not_found"
+
+    def test_create_skill(self, client, tmp_path, monkeypatch) -> None:
+        # Redirect the write target into the temp dir so the test is hermetic.
+        monkeypatch.setattr(
+            "straw_hats.tools.write_skill._SKILLS_ROOT", tmp_path / "skills"
+        )
+        r = client.post(
+            "/skills",
+            json={
+                "skill_name": "my-test-skill",
+                "description": "a test",
+                "body": "# body\nsome safe content",
+                "tags": ["t"],
+            },
+        )
+        body = r.json()
+        assert body["ok"] is True
+        assert body["path"]
+
+    def test_create_skill_rejects_bad_name(self, client) -> None:
+        r = client.post(
+            "/skills", json={"skill_name": "Bad Name!", "body": "x"}
+        )
+        assert r.json()["ok"] is False
+
+
+class TestToolsEndpoints:
+    def test_list_tools_and_roles(self, client) -> None:
+        body = client.get("/tools").json()
+        names = {t["name"] for t in body["tools"]}
+        assert {"file_read", "shell_exec", "web_search"} <= names
+        assert "Captain" in body["roles"]
+        # Default: no restrictions → available to all.
+        assert all(t["allowed_roles"] == [] for t in body["tools"])
+
+    def test_set_tool_permission_persists(self, client) -> None:
+        r = client.put("/tools/shell_exec/permission", json={"roles": ["Bosun"]})
+        assert r.json()["ok"] is True
+        tools = client.get("/tools").json()["tools"]
+        shell = next(t for t in tools if t["name"] == "shell_exec")
+        assert shell["allowed_roles"] == ["Bosun"]
+
+    def test_set_tool_permission_filters_bad_roles(self, client) -> None:
+        r = client.put(
+            "/tools/shell_exec/permission", json={"roles": ["Bosun", "Nonsense"]}
+        )
+        assert r.json()["allowed_roles"] == ["Bosun"]
+
+    def test_set_permission_unknown_tool(self, client) -> None:
+        r = client.put("/tools/no-such-tool/permission", json={"roles": []})
+        assert r.json()["ok"] is False
+
+
+class TestMCPEndpoints:
+    def test_add_list_and_remove_server(self, client) -> None:
+        assert client.get("/mcp/servers").json()["servers"] == []
+
+        r = client.put(
+            "/mcp/servers",
+            json={"name": "filesystem", "command": "npx", "args": ["-y", "@mcp/fs"]},
+        )
+        assert r.json()["ok"] is True
+
+        servers = client.get("/mcp/servers").json()["servers"]
+        assert len(servers) == 1 and servers[0]["name"] == "filesystem"
+
+        # Re-saving the same name replaces rather than duplicates.
+        client.put("/mcp/servers", json={"name": "filesystem", "command": "node"})
+        servers = client.get("/mcp/servers").json()["servers"]
+        assert len(servers) == 1 and servers[0]["command"] == "node"
+
+        client.delete("/mcp/servers/filesystem")
+        assert client.get("/mcp/servers").json()["servers"] == []
+
+    def test_add_invalid_server(self, client) -> None:
+        r = client.put("/mcp/servers", json={"command": "npx"})  # missing name
+        assert r.json()["ok"] is False
+
+
 class TestStreaming:
     def test_ws_streams_events_then_result(self, client) -> None:
         with client.websocket_connect("/ws/council") as ws:

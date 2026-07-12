@@ -7,6 +7,7 @@ import { CrewBoard } from "./CrewBoard";
 import { HelmView } from "./HelmView";
 import { CostView } from "./CostView";
 import { SettingsView } from "./SettingsView";
+import { SkillsView } from "./SkillsView";
 import { SosBanner, notifySos, type Sos } from "./SosBanner";
 import { parseRefs, refIcon, type ContextRef } from "./context";
 import { DEMO_COUNCIL } from "./demo";
@@ -37,11 +38,12 @@ type Turn = {
 
 let nextId = 1;
 
-type Nav = "chat" | "helm" | "cost" | "settings";
-const NAV: Nav[] = ["chat", "helm", "cost", "settings"];
+type Nav = "chat" | "helm" | "charts" | "cost" | "settings";
+const NAV: Nav[] = ["chat", "helm", "charts", "cost", "settings"];
 const NAV_LABEL: Record<Nav, string> = {
   chat: "Command",
   helm: "Helm",
+  charts: "Charts",
   cost: "Plunder",
   settings: "Settings",
 };
@@ -206,6 +208,7 @@ export function App() {
       </header>
 
       {nav === "helm" && <main className="main"><div className="stage"><HelmView /></div></main>}
+      {nav === "charts" && <main className="main"><div className="stage"><SkillsView /></div></main>}
       {nav === "cost" && <main className="main"><div className="stage"><CostView /></div></main>}
       {nav === "settings" && <main className="main"><div className="stage"><SettingsView /></div></main>}
 

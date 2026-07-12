@@ -20,6 +20,18 @@ class ProviderKeyRequest(BaseModel):
     key: str
 
 
+class CreateSkillRequest(BaseModel):
+    skill_name: str
+    description: str = ""
+    body: str
+    roles: list[str] = []
+    tags: list[str] = []
+
+
+class ToolPermissionRequest(BaseModel):
+    roles: list[str] = []
+
+
 def create_app(service: HarnessService) -> FastAPI:
     """Build the sidecar FastAPI app bound to *service*."""
 
@@ -72,6 +84,54 @@ def create_app(service: HarnessService) -> FastAPI:
     @app.put("/config")
     async def update_config(patch: dict) -> dict:
         return service.update_config(patch)
+
+    # -- skills ------------------------------------------------------------
+
+    @app.get("/skills")
+    async def skills(q: str | None = None) -> dict:
+        items = service.search_skills(q) if q else service.list_skills()
+        return {"skills": items}
+
+    @app.get("/skills/{name}")
+    async def get_skill(name: str) -> dict:
+        skill = service.get_skill(name)
+        if skill is None:
+            return {"error": "not_found", "name": name}
+        return skill
+
+    @app.post("/skills")
+    async def create_skill(req: CreateSkillRequest) -> dict:
+        return await service.create_skill(
+            skill_name=req.skill_name,
+            description=req.description,
+            body=req.body,
+            roles=req.roles,
+            tags=req.tags,
+        )
+
+    # -- tools & permissions -----------------------------------------------
+
+    @app.get("/tools")
+    async def tools() -> dict:
+        return {"tools": service.list_tools(), "roles": service.agent_roles()}
+
+    @app.put("/tools/{name}/permission")
+    async def set_tool_permission(name: str, req: ToolPermissionRequest) -> dict:
+        return service.set_tool_permission(name, req.roles)
+
+    # -- MCP servers -------------------------------------------------------
+
+    @app.get("/mcp/servers")
+    async def mcp_servers() -> dict:
+        return {"servers": service.list_mcp_servers()}
+
+    @app.put("/mcp/servers")
+    async def save_mcp_server(server: dict) -> dict:
+        return service.save_mcp_server(server)
+
+    @app.delete("/mcp/servers/{name}")
+    async def remove_mcp_server(name: str) -> dict:
+        return service.remove_mcp_server(name)
 
     # -- cost / plunder ----------------------------------------------------
 
