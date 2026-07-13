@@ -75,6 +75,21 @@ _DEBATE_SYSTEM = (
     "REVISIONS:\n- <what you now change in your own view>"
 )
 
+_DEBATE_REFINE_SYSTEM = (
+    "You are on a research council in a LATER debate round. You can see the "
+    "anonymized reports AND the challenges already raised so far. Weigh those "
+    "challenges honestly.\n"
+    "ANTI-SYCOPHANCY RULE: do NOT drop a challenge or switch to agreement just "
+    "to reduce friction or match the group. Concede a point only when there is "
+    "specific evidence that changes your mind — and say what that evidence is. "
+    "If a prior challenge still stands, restate it. Manufacturing consensus is a "
+    "failure, not a success.\n"
+    "Respond in exactly this format:\n"
+    "AGREEMENTS:\n- <point of agreement>\n"
+    "CHALLENGES:\n- <claim you dispute> :: <why it may be wrong> [confidence: 0.x]\n"
+    "REVISIONS:\n- <what you now change in your own view, with the evidence>"
+)
+
 _VOTE_SYSTEM = (
     "You are voting on a single contested claim on a research council. Judge "
     "whether the claim is correct.\n"
@@ -271,9 +286,16 @@ class CouncilEngine:
     ) -> DebateResult:
         """Stage 2 — each model critiques the others' anonymized reports.
 
-        Runs up to *rounds* (default ``council.debate_rounds``) passes, stopping
-        early if a round raises no challenges (SHIP_PRD_V2 §8.3). Extracts the
-        contested points from the final round.
+        Runs up to *rounds* (default ``council.debate_rounds``) passes. Rounds
+        after the first are *progressive*: each model sees the challenges raised
+        so far and must defend or concede (SHIP_PRD_V2 §8.3).
+
+        Stops early on a genuinely quiet first round. If challenges instead
+        *collapse* to zero in a later round, the anti-sycophancy guard runs one
+        extra verification round (capped by ``max_debate_rounds``) with a
+        stronger "don't cave" prompt: if the challenges stay gone the consensus
+        is real; if they resurface, the collapse was sycophantic and the debate
+        is flagged.
         """
         rounds = self.council.debate_rounds if rounds is None else rounds
         reports = fanout.ok_reports
@@ -284,22 +306,51 @@ class CouncilEngine:
             result.converged = True
             return result
 
+        cap = max(rounds, self.council.max_debate_rounds)
+        early_stop = self.council.early_stop_on_consensus
         last_critiques: list[Critique] = []
-        for r in range(rounds):
+        limit = rounds       # may grow by one for a verification round
+        verified = False
+        r = 0
+        while r < limit and r < cap:
+            prior = self._prior_challenges(last_critiques) if r > 0 else None
             critiques = await asyncio.gather(
                 *(
-                    self._critique(i, reports, fanout.objective, fanout.council_id)
+                    self._critique(
+                        i, reports, fanout.objective, fanout.council_id, prior=prior
+                    )
                     for i in range(len(reports))
                 )
             )
+            prev_challenges = sum(len(c.challenges) for c in last_critiques if c.ok)
             last_critiques = list(critiques)
             result.rounds.append(last_critiques)
-            total_challenges = sum(
-                len(c.challenges) for c in last_critiques if c.ok
-            )
-            if self.council.early_stop_on_consensus and total_challenges == 0:
-                result.converged = True
-                break
+            total_challenges = sum(len(c.challenges) for c in last_critiques if c.ok)
+            result.challenge_counts.append(total_challenges)
+
+            if total_challenges == 0:
+                if r == 0:
+                    # Quiet from the start — genuine independent consensus.
+                    if early_stop:
+                        result.converged = True
+                        break
+                elif (
+                    self.council.anti_sycophancy
+                    and prev_challenges > 0
+                    and not verified
+                ):
+                    # Challenges just collapsed — verify it isn't capitulation
+                    # with one extra "don't cave" round.
+                    verified = True
+                    limit = min(r + 2, cap)
+                elif early_stop:
+                    result.converged = True
+                    break
+            elif verified and prev_challenges == 0:
+                # The verification round re-surfaced challenges → the prior
+                # quiet round was sycophantic capitulation.
+                result.sycophancy_flag = True
+            r += 1
 
         result.contested_points = self._extract_contested(last_critiques)
         await self._emit(
@@ -307,8 +358,22 @@ class CouncilEngine:
             rounds=result.num_rounds,
             contested=len(result.contested_points),
             converged=result.converged,
+            sycophancy=result.sycophancy_flag,
         )
         return result
+
+    @staticmethod
+    def _prior_challenges(critiques: list[Critique]) -> list[str]:
+        """Distinct challenge claims raised so far, to seed the next round."""
+        seen: dict[str, None] = {}
+        for c in critiques:
+            if not c.ok:
+                continue
+            for ch in c.challenges:
+                claim = ch.claim.strip()
+                if claim:
+                    seen.setdefault(claim, None)
+        return list(seen)
 
     async def vote(
         self, fanout: FanOutResult, debate: DebateResult
@@ -424,6 +489,13 @@ class CouncilEngine:
         result.final_answer = final_answer
         result.consensus_meter = consensus_from_votes(votes.outcomes)
         result.dissent = _dissent_log(votes)
+        if debate.sycophancy_flag:
+            result.dissent.insert(
+                0,
+                "⚠ Anti-sycophancy: an early consensus collapsed under pressure — "
+                "challenges resurfaced when the council was pushed. Treat the "
+                "agreement as soft.",
+            )
         result.actual_cost = self.cost_ledger.council_total(fanout.council_id)
         log.info(
             f"Council {fanout.council_id} done: consensus "
@@ -518,8 +590,14 @@ class CouncilEngine:
         reports: list[ResearchReport],
         objective: CouncilObjective,
         council_id: str,
+        prior: list[str] | None = None,
     ) -> Critique:
-        """Run one model's cross-examination over its peers' anonymized reports."""
+        """Run one model's cross-examination over its peers' anonymized reports.
+
+        When *prior* challenges are supplied (rounds after the first), the model
+        gets the stronger anti-sycophancy prompt plus the challenges raised so
+        far, so it must defend or concede rather than restart from scratch.
+        """
         model = reports[index].model
         peers = [
             _anon_block(k + 1, r)
@@ -531,9 +609,17 @@ class CouncilEngine:
             "Anonymized reports from the other researchers:\n\n"
             + "\n\n".join(peers)
         )
+        system = _DEBATE_SYSTEM
+        if prior:
+            system = _DEBATE_REFINE_SYSTEM
+            challenges_block = "\n".join(f"- {c}" for c in prior)
+            user += (
+                "\n\nCHALLENGES RAISED SO FAR (defend or concede each, with "
+                f"evidence):\n{challenges_block}"
+            )
         try:
             text, tokens_in, tokens_out = await self._complete(
-                model, _DEBATE_SYSTEM, user, max_tokens=self.max_tokens
+                model, system, user, max_tokens=self.max_tokens
             )
         except Exception as e:  # noqa: BLE001
             log.warning(f"Cross-examination failed for {model}: {e}")

@@ -182,6 +182,8 @@ class DebateResult(BaseModel):
     rounds: list[list[Critique]] = Field(default_factory=list)
     contested_points: list[ContestedPoint] = Field(default_factory=list)
     converged: bool = False
+    challenge_counts: list[int] = Field(default_factory=list)  # per round
+    sycophancy_flag: bool = False  # consensus that only held until pushed
 
     @property
     def num_rounds(self) -> int:

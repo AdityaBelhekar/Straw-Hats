@@ -17,6 +17,8 @@ from straw_hats.config.settings import (
 from straw_hats.core.agent import AgentRole
 from straw_hats.core.captain_router import CaptainRouter, RoutingDecision
 from straw_hats.core.logging import get_logger
+from straw_hats.features.dead_reckoning import DeadReckoningEngine, DegradationLevel
+from straw_hats.features.fleet import FleetManager
 from straw_hats.features.cost import CostLedger, PriceBook
 from straw_hats.features.cost import PlunderReport
 from straw_hats.features.council import CouncilEngine, CouncilResult, CouncilStore
@@ -78,6 +80,7 @@ class HarnessService:
         self.store = store
         self._keystore = keystore
         self._skill_registry: SkillRegistry | None = None
+        self._fleet: FleetManager | None = None
         self.council: CouncilConfig = self.settings.council
         self.captain_model = (
             captain_model or self.settings.resolved_captain_model or ""
@@ -355,6 +358,51 @@ class HarnessService:
             save_config(self.settings)
         except Exception as e:  # noqa: BLE001 — persistence failure shouldn't 500
             log.warning(f"Failed to persist config: {e}")
+
+    # -- fleet (multi-project) ---------------------------------------------
+
+    @property
+    def fleet(self) -> FleetManager:
+        if self._fleet is None:
+            self._fleet = FleetManager()
+        return self._fleet
+
+    def list_ships(self) -> list[dict]:
+        return [
+            {"name": s.name, "path": str(s.path), "active": s.active}
+            for s in self.fleet.list_ships()
+        ]
+
+    def create_ship(self, name: str) -> dict:
+        name = (name or "").strip()
+        if not name or "/" in name or "\\" in name:
+            return {"ok": False, "error": "invalid ship name"}
+        ship = self.fleet.create_ship(name)
+        return {"ok": True, "name": ship.name, "path": str(ship.path)}
+
+    def switch_ship(self, name: str) -> dict:
+        try:
+            self.fleet.switch_ship(name)
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "active": name}
+
+    # -- dead reckoning (degraded mode) ------------------------------------
+
+    async def reckoning(self) -> dict:
+        """One-shot provider health check → current degradation level (§21)."""
+        engine = DeadReckoningEngine(self.registry)
+        await engine._check_health()
+        healthy = sum(1 for v in engine._provider_health.values() if v)
+        total = len(engine._provider_health)
+        return {
+            "level": engine.level.value,
+            "level_name": engine.level.name,
+            "degraded": engine.level != DegradationLevel.FULL,
+            "healthy": healthy,
+            "total": total,
+            "banner": engine.get_banner(),
+        }
 
     # -- keystore ----------------------------------------------------------
 

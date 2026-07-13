@@ -59,6 +59,8 @@ export const DEMO_COUNCIL: CouncilResult = {
   ],
   debate: {
     converged: false,
+    challenge_counts: [2],
+    sycophancy_flag: false,
     rounds: [
       [
         {

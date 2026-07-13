@@ -32,6 +32,10 @@ class ToolPermissionRequest(BaseModel):
     roles: list[str] = []
 
 
+class ShipRequest(BaseModel):
+    name: str
+
+
 def create_app(service: HarnessService) -> FastAPI:
     """Build the sidecar FastAPI app bound to *service*."""
 
@@ -132,6 +136,26 @@ def create_app(service: HarnessService) -> FastAPI:
     @app.delete("/mcp/servers/{name}")
     async def remove_mcp_server(name: str) -> dict:
         return service.remove_mcp_server(name)
+
+    # -- fleet (multi-project) ---------------------------------------------
+
+    @app.get("/fleet")
+    async def fleet() -> dict:
+        return {"ships": service.list_ships(), "active": service.fleet.get_active()}
+
+    @app.post("/fleet")
+    async def create_ship(req: ShipRequest) -> dict:
+        return service.create_ship(req.name)
+
+    @app.put("/fleet/active")
+    async def switch_ship(req: ShipRequest) -> dict:
+        return service.switch_ship(req.name)
+
+    # -- dead reckoning ----------------------------------------------------
+
+    @app.get("/health/reckoning")
+    async def reckoning() -> dict:
+        return await service.reckoning()
 
     # -- cost / plunder ----------------------------------------------------
 

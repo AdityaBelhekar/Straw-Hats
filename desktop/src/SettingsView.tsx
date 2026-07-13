@@ -68,6 +68,25 @@ export function SettingsView() {
             }
           />
         </Field>
+        <Field label="Max debate rounds (incl. verification)">
+          <input
+            type="number"
+            min={1}
+            value={cfg.council.max_debate_rounds}
+            onChange={(e) =>
+              patch("council", { max_debate_rounds: Number(e.target.value) })
+            }
+          />
+        </Field>
+        <Field label="Anti-sycophancy guard">
+          <input
+            type="checkbox"
+            checked={cfg.council.anti_sycophancy}
+            onChange={(e) =>
+              patch("council", { anti_sycophancy: e.target.checked })
+            }
+          />
+        </Field>
         <Field label="Vote weighting">
           <select
             value={cfg.council.vote_weighting}

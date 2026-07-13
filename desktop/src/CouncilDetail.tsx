@@ -56,7 +56,17 @@ export function CouncilDetail({ result }: { result: CouncilResult }) {
           <div className="detail-head">
             Cross-examination
             {result.debate.converged ? " · converged" : ""}
+            {result.debate.rounds.length > 1 && (
+              <span className="muted"> · {result.debate.rounds.length} rounds</span>
+            )}
           </div>
+          {result.debate.sycophancy_flag && (
+            <div className="sycophancy-note">
+              ⚠ Anti-sycophancy: an early consensus collapsed under pressure —
+              challenges resurfaced when the council was pushed. Treat the
+              agreement as soft.
+            </div>
+          )}
           {result.debate.rounds.map((round, ri) => (
             <div key={ri} className="debate-round">
               {result.debate!.rounds.length > 1 && (

@@ -262,6 +262,48 @@ class TestMCPEndpoints:
         assert r.json()["ok"] is False
 
 
+class TestFleetEndpoints:
+    @pytest.fixture(autouse=True)
+    def _tmp_fleet(self, service, tmp_path):
+        # Point the FleetManager at a temp dir so tests don't touch ~/.ship.
+        from straw_hats.features.fleet import FleetManager
+
+        fm = FleetManager(fleet_dir=tmp_path / "fleet")
+        fm._active_file = tmp_path / "active_fleet"
+        service._fleet = fm
+
+    def test_create_list_and_switch(self, client) -> None:
+        assert client.get("/fleet").json()["ships"] == []
+
+        r = client.post("/fleet", json={"name": "voyager"})
+        assert r.json()["ok"] is True
+        client.post("/fleet", json={"name": "endeavour"})
+
+        fleet = client.get("/fleet").json()
+        assert {s["name"] for s in fleet["ships"]} == {"voyager", "endeavour"}
+
+        r = client.put("/fleet/active", json={"name": "voyager"})
+        assert r.json()["active"] == "voyager"
+        fleet = client.get("/fleet").json()
+        assert fleet["active"] == "voyager"
+        assert next(s for s in fleet["ships"] if s["name"] == "voyager")["active"]
+
+    def test_create_rejects_bad_name(self, client) -> None:
+        assert client.post("/fleet", json={"name": "a/b"}).json()["ok"] is False
+
+    def test_switch_missing_ship(self, client) -> None:
+        assert client.put("/fleet/active", json={"name": "ghost"}).json()["ok"] is False
+
+
+class TestReckoningEndpoint:
+    def test_reckoning_full_when_all_healthy(self, client) -> None:
+        r = client.get("/health/reckoning").json()
+        assert r["level_name"] == "FULL"
+        assert r["degraded"] is False
+        assert r["healthy"] == 2 and r["total"] == 2
+        assert r["banner"] is None
+
+
 class TestStreaming:
     def test_ws_streams_events_then_result(self, client) -> None:
         with client.websocket_connect("/ws/council") as ws:

@@ -151,6 +151,135 @@ class TestCrossExamine:
         assert debate.contested_points == []
 
 
+class RoundScriptedProvider(BaseProvider):
+    """Emits a different debate challenge per round (by call count).
+
+    *challenges_by_round* is a list indexed by the debate round this model has
+    reached; ``None`` means "no challenge this round". The last entry is reused
+    if the debate runs longer than the script.
+    """
+
+    def __init__(self, model: str, challenges_by_round: list[str | None]) -> None:
+        self.model = model
+        self.script = challenges_by_round
+        self._round = 0
+
+    async def complete(self, request):
+        system = request.messages[0].content
+        if "anonymized reports" in system:  # matches both debate prompts
+            idx = min(self._round, len(self.script) - 1)
+            challenge = self.script[idx]
+            self._round += 1
+            body = (
+                f"- {challenge} :: reason [confidence: 0.7]" if challenge else ""
+            )
+            yield CompletionChunk(
+                delta=f"AGREEMENTS:\n- ok\nCHALLENGES:\n{body}\nREVISIONS:\n- none"
+            )
+        else:
+            yield CompletionChunk(delta="SUMMARY: x\nRECOMMENDATION: y")
+
+    async def test_connection(self) -> bool:
+        return True
+
+    def list_models(self) -> list[str]:
+        return [self.model]
+
+
+class TestDebateTuning:
+    @pytest.mark.asyncio
+    async def test_progressive_rounds_run_to_the_cap(self) -> None:
+        # Persistent challenges every round → runs the full configured rounds.
+        reg = registry_with({
+            "m1": RoundScriptedProvider("m1", ["A claim"]),
+            "m2": RoundScriptedProvider("m2", ["B claim"]),
+        })
+        engine = CouncilEngine(
+            reg, captain_model="m1",
+            council=CouncilConfig(debate_rounds=2, early_stop_on_consensus=True),
+        )
+        debate = await engine.cross_examine(make_fanout(["m1", "m2"]))
+        assert debate.num_rounds == 2
+        assert debate.challenge_counts == [2, 2]
+        assert not debate.converged
+
+    @pytest.mark.asyncio
+    async def test_later_round_uses_refinement_prompt(self) -> None:
+        seen_systems: list[str] = []
+
+        class Recorder(RoundScriptedProvider):
+            async def complete(self, request):
+                seen_systems.append(request.messages[0].content)
+                async for chunk in super().complete(request):
+                    yield chunk
+
+        reg = registry_with({
+            "m1": Recorder("m1", ["A claim"]),
+            "m2": Recorder("m2", ["B claim"]),
+        })
+        engine = CouncilEngine(
+            reg, captain_model="m1", council=CouncilConfig(debate_rounds=2)
+        )
+        await engine.cross_examine(make_fanout(["m1", "m2"]))
+        debate_systems = [s for s in seen_systems if "anonymized reports" in s]
+        # Round 1 uses the base prompt; round 2 uses the anti-sycophancy prompt.
+        assert any("ANTI-SYCOPHANCY RULE" in s for s in debate_systems)
+
+    @pytest.mark.asyncio
+    async def test_sycophancy_flagged_when_consensus_collapses_under_pressure(self) -> None:
+        # Round 1: both challenge. Round 2: both cave (quiet) → triggers a
+        # verification round. Round 3: challenges resurface → sycophancy.
+        reg = registry_with({
+            "m1": RoundScriptedProvider("m1", ["A claim", None, "A claim"]),
+            "m2": RoundScriptedProvider("m2", ["B claim", None, "B claim"]),
+        })
+        engine = CouncilEngine(
+            reg, captain_model="m1",
+            council=CouncilConfig(
+                debate_rounds=2, max_debate_rounds=3, anti_sycophancy=True
+            ),
+        )
+        debate = await engine.cross_examine(make_fanout(["m1", "m2"]))
+        assert debate.challenge_counts == [2, 0, 2]
+        assert debate.sycophancy_flag is True
+        assert debate.num_rounds == 3          # ran the extra verification round
+        assert not debate.converged
+
+    @pytest.mark.asyncio
+    async def test_genuine_consensus_confirmed_by_verification(self) -> None:
+        # Round 1: challenges. Round 2: quiet → verify. Round 3: still quiet →
+        # genuine consensus, no flag.
+        reg = registry_with({
+            "m1": RoundScriptedProvider("m1", ["A claim", None, None]),
+            "m2": RoundScriptedProvider("m2", ["B claim", None, None]),
+        })
+        engine = CouncilEngine(
+            reg, captain_model="m1",
+            council=CouncilConfig(
+                debate_rounds=2, max_debate_rounds=3, anti_sycophancy=True
+            ),
+        )
+        debate = await engine.cross_examine(make_fanout(["m1", "m2"]))
+        assert debate.challenge_counts == [2, 0, 0]
+        assert debate.sycophancy_flag is False
+        assert debate.converged
+
+    @pytest.mark.asyncio
+    async def test_anti_sycophancy_off_stops_on_first_quiet_round(self) -> None:
+        reg = registry_with({
+            "m1": RoundScriptedProvider("m1", ["A claim", None]),
+            "m2": RoundScriptedProvider("m2", ["B claim", None]),
+        })
+        engine = CouncilEngine(
+            reg, captain_model="m1",
+            council=CouncilConfig(debate_rounds=3, anti_sycophancy=False),
+        )
+        debate = await engine.cross_examine(make_fanout(["m1", "m2"]))
+        assert debate.challenge_counts == [2, 0]
+        assert debate.converged
+        assert debate.num_rounds == 2          # no verification round
+
+
 # ---------------------------------------------------------------------------
 # Stage 3 — voting
 # ---------------------------------------------------------------------------

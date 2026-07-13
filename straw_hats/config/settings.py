@@ -63,7 +63,9 @@ class CouncilConfig(BaseModel):
     top_n: int = 4
     anonymize_reports: bool = True
     debate_rounds: int = 1
+    max_debate_rounds: int = 3           # ceiling incl. a verification round
     early_stop_on_consensus: bool = True
+    anti_sycophancy: bool = True         # verify a sudden consensus isn't caving
     vote_weighting: Literal["equal", "capability"] = "capability"
     judge: str = "captain"              # "captain" | "<model-id>"
     show_debate_by_default: bool = False

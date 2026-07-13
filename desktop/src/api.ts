@@ -56,6 +56,8 @@ export type Critique = {
 export type Debate = {
   rounds: Critique[][];
   converged: boolean;
+  challenge_counts: number[];
+  sycophancy_flag: boolean;
 } | null;
 export type CouncilResult = {
   council_id: string;
@@ -133,6 +135,8 @@ export type Config = {
     participants: string;
     top_n: number;
     debate_rounds: number;
+    max_debate_rounds: number;
+    anti_sycophancy: boolean;
     vote_weighting: string;
     anonymize_reports: boolean;
     max_cost_per_council: number;
@@ -265,6 +269,45 @@ export async function saveMcpServer(
 }
 export async function removeMcpServer(name: string): Promise<void> {
   await fetch(`/api/mcp/servers/${encodeURIComponent(name)}`, { method: "DELETE" });
+}
+
+// -- fleet & dead reckoning (Part 17) --------------------------------------
+
+export type FleetShip = { name: string; path: string; active: boolean };
+export async function getFleet(): Promise<{ ships: FleetShip[]; active: string | null }> {
+  return (await fetch("/api/fleet")).json();
+}
+export async function createShip(
+  name: string
+): Promise<{ ok: boolean; error?: string }> {
+  const r = await fetch("/api/fleet", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  return r.json();
+}
+export async function switchShip(
+  name: string
+): Promise<{ ok: boolean; error?: string; active?: string }> {
+  const r = await fetch("/api/fleet/active", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  return r.json();
+}
+
+export type Reckoning = {
+  level: number;
+  level_name: string;
+  degraded: boolean;
+  healthy: number;
+  total: number;
+  banner: string | null;
+};
+export async function getReckoning(): Promise<Reckoning> {
+  return (await fetch("/api/health/reckoning")).json();
 }
 
 export async function classify(prompt: string): Promise<RoutingDecision> {

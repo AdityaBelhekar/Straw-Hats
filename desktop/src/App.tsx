@@ -9,17 +9,20 @@ import { CostView } from "./CostView";
 import { SettingsView } from "./SettingsView";
 import { SkillsView } from "./SkillsView";
 import { SosBanner, notifySos, type Sos } from "./SosBanner";
+import { ReckoningBanner } from "./ReckoningBanner";
 import { parseRefs, refIcon, type ContextRef } from "./context";
 import { DEMO_COUNCIL } from "./demo";
 import {
   classify,
   getHealth,
+  getReckoning,
   runCouncil,
   runCrew,
   type CouncilEvent,
   type CouncilResult,
   type CrewResult,
   type Health,
+  type Reckoning,
 } from "./api";
 
 type Turn = {
@@ -54,10 +57,18 @@ export function App() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [nav, setNav] = useState<Nav>("chat");
   const [sos, setSos] = useState<Sos | null>(null);
+  const [reckoning, setReckoning] = useState<Reckoning | null>(null);
+  const [reckoningDismissed, setReckoningDismissed] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     getHealth().then(setHealth).catch(() => setHealth(null));
+    const checkReckoning = () =>
+      getReckoning()
+        .then((r) => setReckoning(r.degraded ? r : null))
+        .catch(() => setReckoning(null));
+    checkReckoning();
+    const timer = setInterval(checkReckoning, 60_000);
     if (new URLSearchParams(location.search).get("demo")) {
       setTurns([
         {
@@ -75,6 +86,7 @@ export function App() {
         },
       ]);
     }
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -174,6 +186,12 @@ export function App() {
   return (
     <div className="app">
       {sos && <SosBanner sos={sos} onAction={onSosAction} />}
+      {reckoning && !reckoningDismissed && (
+        <ReckoningBanner
+          reckoning={reckoning}
+          onDismiss={() => setReckoningDismissed(true)}
+        />
+      )}
       <header className="topbar">
         <div className="brand">
           <SkullMark size={30} />
