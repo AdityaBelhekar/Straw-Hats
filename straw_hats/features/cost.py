@@ -214,6 +214,39 @@ class PlunderReport(BaseModel):
     by_model_spend: dict[str, float] = Field(default_factory=dict)
 
 
+class AnalyticsReport(BaseModel):
+    """Deeper plunder analytics for the dashboard (SHIP_PRD_V2 §10.5, §21).
+
+    Extends the headline :class:`PlunderReport` with efficiency ratios, budget
+    burn, token totals, and time/council/difficulty spend breakdowns.
+    """
+
+    # Headline figures (mirror PlunderReport for a single fetch).
+    total_spent: float = 0.0
+    total_saved: float = 0.0
+    call_count: int = 0
+    routed_cheap_count: int = 0
+
+    # Efficiency ratios (0.0–1.0).
+    savings_rate: float = 0.0          # saved / (spent + saved)
+    cheap_routed_rate: float = 0.0     # cheap-routed calls / all calls
+    avg_cost_per_call: float = 0.0
+
+    # Token totals.
+    tokens_in: int = 0
+    tokens_out: int = 0
+
+    # Budget burn.
+    monthly_budget: float | None = None
+    budget_used_pct: float | None = None   # spent / budget (may exceed 1.0)
+
+    # Breakdowns.
+    by_model_spend: dict[str, float] = Field(default_factory=dict)
+    by_difficulty_spend: dict[str, float] = Field(default_factory=dict)
+    by_council_spend: dict[str, float] = Field(default_factory=dict)
+    spend_by_day: dict[str, float] = Field(default_factory=dict)  # YYYY-MM-DD → usd
+
+
 class CostLedger:
     """Append-only record of model spend with budget enforcement.
 

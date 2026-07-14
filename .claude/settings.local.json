@@ -1,1 +1,20 @@
-{}
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import straw_hats; print\\(straw_hats.__version__\\)\")",
+      "Bash(pip show *)",
+      "Bash(grep -rn \"TODO\\\\|FIXME\\\\|XXX\\\\|HACK\\\\|NotImplementedError\\\\|pass *$\\\\|# placeholder\" straw_hats/)",
+      "Bash(python -m pytest tests/ -x --no-header -q)",
+      "Bash(pip install *)",
+      "Bash(python -m pytest tests/ --no-header -q)",
+      "Bash(python -m pip show pytest)",
+      "Bash(where python *)",
+      "Bash(where py *)",
+      "Bash(where pytest *)",
+      "Bash(\"C:/Users/Aditya/AppData/Local/Programs/Python/Python313/Scripts/pytest.exe\" tests/ --no-header -q)",
+      "Bash(\"C:/Users/Aditya/AppData/Local/Programs/Python/Python313/python.exe\" -m straw_hats.cli.main --help)",
+      "Bash(\"C:/Users/Aditya/AppData/Local/Programs/Python/Python313/python.exe\" -m straw_hats.cli.main init)",
+      "Bash(awk '/^###/ || /^##/' SHIP_FEATURES.md)"
+    ]
+  }
+}
